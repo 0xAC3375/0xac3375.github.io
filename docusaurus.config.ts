@@ -6,6 +6,7 @@ import type {PluginOptions} from '@easyops-cn/docusaurus-search-local';
 
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
+import remarkReadingTime from './src/plugins/remark-reading-time';
 
 const config: Config = {
   title: '0xac3375\'s blog',
@@ -39,7 +40,7 @@ const config: Config = {
     ],
   ],
 
-  url: 'https://0xac3375.blog',
+  url: 'https://0xac3375.github.io',
   baseUrl: '/',
 
   organizationName: '0xac3375', // Usually your GitHub org/user name.
@@ -57,19 +58,24 @@ const config: Config = {
       'classic',
       {
         docs: {
+          routeBasePath: 'docs',
           sidebarPath: './sidebars.ts',
-          remarkPlugins: [remarkMath],
+          
+          showLastUpdateTime: true,
+          showLastUpdateAuthor: true,
+          
+          remarkPlugins: [remarkMath, remarkReadingTime],
+          
           rehypePlugins: [rehypeKatex],
-          showLastUpdateTime: false,
-          showLastUpdateAuthor: false,
         },
         blog: {
+          routeBasePath: 'blog', 
           showReadingTime: true,
           feedOptions: {
             type: ['rss', 'atom'],
             xslt: true,
           },
-          remarkPlugins: [remarkMath],
+          remarkPlugins: [remarkMath, remarkReadingTime],
           rehypePlugins: [rehypeKatex],
           onInlineTags: 'warn',
           onInlineAuthors: 'warn',

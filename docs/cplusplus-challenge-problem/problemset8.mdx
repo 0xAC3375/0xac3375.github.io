@@ -314,3 +314,798 @@ Its morale is 0.00001:10 blue lion 1 reached red headquarter with 10 elements an
 2. 能够计算各图形的周长和面积
 3. 能够添加删除图形，显示已有图形信息。
 
+---
+
+## Solution
+
+### 第 1 题
+
+*敬请期待*
+
+### 第 2 题
+
+*敬请期待*
+
+### 第 3 题
+
+根据题意，定义抽象的学生类 `Student`，在此基础上继承出 **本科生**（`Undergraduate`）和 **研究生** （`Graduate`）两个类别即可。
+
+```cpp
+#include<iostream>
+#include<iomanip>
+#include<string>
+#include<sstream>
+#include<fstream>
+#include<list>
+#include<set>
+#include<vector>
+#include<map>
+#include<conio.h>
+#include<Windows.h>
+
+#define STUDENTLIST_FILENAME "AllStudents.txt"
+#define ASSOCIATION_FILENAME "Association.txt"
+
+using namespace std;
+using mystring = string;
+using isstream = istringstream;
+
+class student {
+	
+	friend class manager;
+	friend class association;
+	friend class AssociationManager;
+
+protected:
+	// Name, major
+	mystring name, major;
+	// ID number, age
+	long id, age;
+	// Score
+	double score;
+	// Reference count
+	int ref;
+
+public:
+	// Modify information
+	virtual student& modify(void) = 0;
+	// Display
+	virtual void showHorizontal(void) const = 0;
+	virtual void showVertical(void) const = 0;
+	virtual void savefile(ofstream& _o) const = 0;
+
+public:
+	// Get info
+	long getId(void) const { return id; }
+	long getAge(void) const { return age; }
+	mystring getName(void) const { return name; }
+	mystring getMajor(void) const { return major; }
+	double getScore(void) const { return score; }
+
+public:
+	// Abstract basic class constructor
+	student(void) = delete;
+	student(long _i, mystring _n, long _a, double _s, mystring _m) : 
+		name(_n), id(_i), score(_s), age(_a), major(_m), ref(0) { }
+	student(mystring _i, mystring _n, mystring _a, mystring _s, mystring _m) : 
+		name(_n), id(stol(_i)), score(stod(_s)), age(stol(_a)), major(_m), ref(0) { }
+
+};
+
+class undergraduate : public student {
+
+public:
+	// Modify
+	undergraduate& modify(void)
+	{
+		cout << "Please enter the new information following the format below (name/major cannot contain white space)." << endl;
+		cout << "<Id> <Name> <Age> <Score> <Major> \n>>> ";
+		cin >> id >> name >> age >> score >> major;
+		cout << "Finished." << endl;
+		return *this;
+	}
+	// Display
+	void showHorizontal(void) const 
+	{
+		cout << fixed << setprecision(2) << left << setw(15) << id << setw(15) << name << setw(6) << age << setw(7)
+			<< score << setw(45) << major << ref <<endl;
+	}
+	void showVertical(void) const
+	{
+		cout << "Name: " << name << " (Undergraduate)" << endl;
+		cout << "Id: " << id << endl;
+		cout << "Age: "  << age << endl;
+		cout << fixed << setprecision(2) << "Score: " << score << endl;
+		cout << "Major: " << major << endl;
+	}
+	// Save to file
+	void savefile(ofstream& _o) const
+	{
+		_o << fixed << setprecision(2) << left << setw(15) << id << setw(15) << name << setw(6) << age << setw(7)
+			<< score << setw(15) << major << endl;
+	}
+
+public:
+	// Undergraduate constructor
+	undergraduate(void) = delete;
+	undergraduate(long _i, mystring _n, long _a, double _s, mystring _m) : student(_i, _n, _a, _s, _m) { }
+	undergraduate(mystring _i, mystring _n, mystring _a, mystring _s, mystring _m) : student(_i, _n, _a, _s, _m) { }
+};
+
+class graduate : public student {
+
+protected:
+	// Tutor, research direction
+	mystring tutor, direction;
+
+public:
+	// Modify
+	graduate& modify(void)
+	{
+		cout << "Please enter the new information following the format below (name/major/tutor/direction cannot contain white space)." << endl;
+		cout << "<Id> <Name> <Age> <Score> <Major> <Tutor> <Research Direction> \n>>> ";
+		cin >> id >> name >> age >> score >> major >> tutor >> direction;
+		cout << "Finished." << endl;
+		return *this;
+	}
+	void showHorizontal(void) const
+	{
+		cout << fixed << setprecision(2) << left << setw(15) << id << setw(15)<< name << setw(6) << age << setw(7) << score
+			<< setw(15) << major << setw(15) << tutor << setw(15) << direction << setw(15) << ref << endl;
+	}
+	void showVertical(void) const
+	{
+		cout << "Name: " << name << " (Graduate)" << endl;
+		cout << "Id: " << id << endl;
+		cout << "Age: " << age << endl;
+		cout << fixed << setprecision(2) << "Score: " << score << endl;
+		cout << "Major: " << major << endl;
+		cout << "Tutor: " << tutor << " // Research direction: " << direction << endl;
+	}
+
+	// Save to file
+	void savefile(ofstream& _o) const
+	{
+		_o << fixed << setprecision(2) << left << setw(15) << id << setw(15) << name << setw(6) << age << setw(7)
+			<< score << setw(15) << major << setw(15) << tutor << setw(15) << direction << endl;
+	}
+
+public:
+	// Get extra info
+	mystring getTutor(void) const { return tutor; }
+	mystring getDirect(void) const { return direction; }
+
+public:
+	// Graduate constructor
+	graduate(void) = delete;
+	graduate(long _i, mystring _n, long _a, double _s, mystring _m, mystring _t, mystring _d) : 
+		student(_i, _n, _a, _s, _m), direction(_d), tutor(_t) { }
+	graduate(mystring _i, mystring _n, mystring _a, mystring _s, mystring _m, mystring _t, mystring _d) : 
+		student(_i, _n, _a, _s, _m), direction(_d), tutor(_t) { }
+
+};
+
+class manager {
+
+	friend class association;
+	friend class student;
+
+protected:
+	// Student list
+	list<student*> students;
+
+private:
+	auto find(long _id) const
+	{
+		for (auto it = students.begin(); it != students.end(); it++) if ((*it)->getId() == _id) return it;
+		return students.end();
+	}
+	auto find(mystring _name) const
+	{
+		for (auto it = students.begin(); it != students.end(); it++) if ((*it)->getName() == _name) return it;
+		return students.end();
+	}
+	
+public:
+	// Add a student
+	void add(vector<mystring> _info)
+	{
+		switch (_info.size())
+		{
+			case 5: 
+			{
+				students.push_back(new undergraduate(_info[0], _info[1], _info[2], _info[3], _info[4]));
+				break;
+			}
+			case 7: case 6:
+			{
+				students.push_back(new graduate(_info[0], _info[1], _info[2], _info[3], _info[4], _info[5], _info[6]));
+				break;
+			}
+			default: break;
+		}
+	}
+
+	// Delete student
+	int del(long _id)
+	{
+		auto target = find(_id);
+		if (target != students.end())
+		{
+			// Reference count isn't 0 means being used in association, cannot delete.
+			if ((*target)->ref) return -1;
+			delete* target;
+			students.erase(target);
+			return 1;
+		}
+		
+		return 0;
+	}
+	int del(mystring _name) 
+	{
+		auto target = find(_name);
+		if (target != students.end())
+		{
+			// Reference count isn't 0 means being used in association, cannot delete.
+			if ((*target)->ref) return -1;
+			delete* target;
+			students.erase(target);
+			return 1;
+		}
+		return target != students.end();
+	}
+
+	// Modify
+	int modify(long _id)
+	{
+		auto target = find(_id);
+		if (target != students.end()) (*target)->modify();
+		return target != students.end();
+	}
+	int modify(mystring _name)
+	{
+		auto target = find(_name);
+		if (target != students.end()) (*target)->modify();
+		return target != students.end();
+	}
+
+	// Query
+	void query(long _id)
+	{
+		auto target = find(_id);
+		if (target != students.end()) (*target)->showVertical();
+		else cout << _id << " not found." << endl;
+	}
+	void query(mystring _name)
+	{
+		auto target = find(_name);
+		if (target != students.end()) (*target)->showVertical();
+		else cout << _name << " not found." << endl;
+	}
+
+	// Show
+	const void show(void) const 
+	{
+		cout << left << setw(15) << "Id" << setw(15) << "Name" << setw(6) << "Age" << setw(7) << "Score" << setw(15)
+			<< "Major" << setw(15) << "Tutor" << setw(15) << "Direction" << setw(15) << "Reference" << endl;
+		for (auto it = students.begin(); it != students.end(); it++) (*it)->showHorizontal();
+	}
+
+public:
+	// Save to file.
+	int savelog(const char* filename = STUDENTLIST_FILENAME)
+	{
+		ofstream out = ofstream(filename);
+		if (out.is_open() == false) return 0;
+		out << students.size() << endl;
+		for (auto it = students.begin(); it != students.end(); it++) (*it)->savefile(out);
+		out.close();
+		system(((mystring)"start notepad " + filename).c_str());
+		return 1;
+	}
+
+	// Load txt file.
+	int loadfile(const char* filename = STUDENTLIST_FILENAME)
+	{
+		ifstream in = ifstream(filename);
+		if (in.is_open() == false) return 0;
+		mystring info, current;
+		long len;
+		in >> len;
+		in.get();
+		for (int i = 1; i <= len; i += 1)
+		{
+			vector<mystring> args;
+			getline(in, info);
+			isstream is(info);
+			while (is >> current) args.push_back(current);
+			add(args);
+		}
+		return 1;
+	}
+
+};
+
+class association {
+
+	friend class student;
+	friend class undergraduate;
+	friend class graduate;
+	friend class manager;
+	friend class AssociationManager;
+
+protected:
+	// Participate
+	set<student*> participate;
+	// Name
+	mystring name;
+
+private:
+	auto find(long _id) const
+	{
+		for (auto it = participate.begin(); it != participate.end(); it++) if ((*it)->getId() == _id) return it;
+		return participate.end();
+	}
+	auto find(mystring _name) const
+	{
+		for (auto it = participate.begin(); it != participate.end(); it++) if ((*it)->getName() == _name) return it;
+		return participate.end();
+	}
+
+public:
+	// Show
+	void display(void) const
+	{
+		cout << "Association Name: " << this->name << endl;
+		cout << "Participates: " << endl;
+		cout << left << setw(15) << "Id" << setw(15) << "Name" << setw(6) << "Age" << setw(7) << "Score" << setw(15)
+			<< "Major" << setw(15) << "Tutor" << setw(15) << "Direction" << setw(15) << "Reference" << endl;
+		for (auto it = participate.begin(); it != participate.end(); it++) (*it)->showHorizontal();
+	}
+
+public:
+	// Add
+	int add(manager _m, mystring _name)
+	{
+		auto result = _m.find(_name);
+		// Already exists
+		if (find(_name) != participate.end()) return -1;
+		if (result != _m.students.end())
+		{
+			participate.insert(*result);
+			(*result)->ref += 1;
+		}
+		return result != _m.students.end();
+	}
+	int add(manager _m, long _id)
+	{
+		auto result = _m.find(_id);
+		// Already exists
+		if (find(_id) != participate.end()) return -1;
+		if (result != _m.students.end()) 
+		{
+			participate.insert(*result);
+			(*result)->ref += 1;
+		}
+		return result != _m.students.end();
+	}
+
+	// Delete
+	int del(mystring _name)
+	{
+		auto result = this->find(_name);
+		if (result != participate.end())
+		{
+			participate.erase(*result);
+			(*result)->ref -= 1;
+		}
+		return result != participate.end();
+	}
+
+	int del(long _id)
+	{
+		auto result = this->find(_id);
+		if (result != participate.end()) 
+		{
+			participate.erase(*result);
+			(*result)->ref -= 1;
+		}
+		return result != participate.end();
+	}
+
+	// Modify
+	int modify(long _id)
+	{
+		auto target = find(_id);
+		if (target != participate.end()) (*target)->modify();
+		return target != participate.end();
+	}
+	int modify(mystring _name)
+	{
+		auto target = find(_name);
+		if (target != participate.end()) (*target)->modify();
+		return target != participate.end();
+	}
+
+	// Query
+	void query(long _id)
+	{
+		auto target = find(_id);
+		if (target != participate.end()) (*target)->showVertical();
+		else cout << _id << " not found." << endl;
+	}
+	void query(mystring _name)
+	{
+		auto target = find(_name);
+		if (target != participate.end()) (*target)->showVertical();
+		else cout << _name << " not found." << endl;
+	}
+
+public:
+	// Save to file.
+	void savelog(ofstream& _o) const
+	{
+		// Save to file - Name, person quantity and their id.
+		_o << name << char(32) << participate.size() << endl;
+		for (auto it = participate.begin(); it != participate.end(); it++) _o << (*it)->getId() << endl;
+	}
+
+public:
+	association(mystring _name) : name(_name) { }
+	association(const association&) = delete;
+	association(void) = delete;
+};
+
+class AssociationManager {
+
+	friend class association;
+	friend class manager;
+
+protected:
+	// Association list
+	map<mystring, association*> clubs;
+
+private:
+	// Find an association
+	auto find(mystring _name) const
+	{
+		for (auto it = clubs.begin(); it != clubs.end(); it++) if (it->first == _name) return it;
+		return clubs.end();
+	}
+
+public:
+	// Add a new association.
+	int add(mystring _name) 
+	{
+		if (clubs.count(_name)) return 0;
+		clubs[_name] = new association(_name);
+		return 1;
+	}
+
+	// Delete
+	int del(mystring _name)
+	{
+		if (clubs.count(_name))
+		{
+			// Delete an association, as for all students in the association, their reference count should subtract by 1.
+			for (auto it = clubs[_name]->participate.begin(); it != clubs[_name]->participate.end(); it++) (*it)->ref -= 1;
+			delete clubs[_name];
+			clubs.erase(_name);
+			return 1;
+		}
+		else return 0;
+	}
+
+	// Query
+	void query(mystring _name)
+	{
+		if (clubs.count(_name) == 0) cout << _name << " not found." << endl;
+		else clubs[_name]->display();
+	}
+
+	// Modify
+	void modify(mystring _name)
+	{
+		if (clubs.count(_name) == 0) cout << _name << " not found." << endl;
+		else cin >> clubs[_name]->name;
+		clubs[clubs[_name]->name] = clubs[_name];
+		clubs.erase(_name);
+	}
+
+	// show
+	void show(void) const 
+	{
+		for (auto it = clubs.begin(); it != clubs.end(); it++) it->second->display();
+		cout << endl;
+	}
+
+public:
+	// Outer fnuction
+	auto getclub(mystring _clbname) { return clubs.count(_clbname) ? clubs[_clbname] : nullptr; }
+
+public:
+	// Save to file.
+	int savelog(const char* filename = ASSOCIATION_FILENAME)
+	{
+		ofstream out = ofstream(filename);
+		if (out.is_open() == false) return 0;
+		else for (auto it = clubs.begin(); it != clubs.end(); it++) it->second->savelog(out);
+		out.close();
+		system(((mystring)"start notepad " + filename).c_str());
+		return 1;
+	}
+
+};
+
+void help(void) noexcept
+{
+	cout << "/addstu <ID> <Name> <Age> <Score> <Major> [Tutor] [Research Direction]  - Add a student." << endl;
+	cout << "/delstu <ID>, /delstu <Name>                                            - Delete a student." << endl;
+	cout << "/mdfstu <ID>, /mdfstu <Name>                                            - Modify student with specific ID/Name." << endl;
+	cout << "/qrystu <ID>, /qrystu <Name>                                            - Query someone's info with specfic ID/Name." << endl;
+	cout << "/showstu                                                                - Show all students." << endl;
+	cout << "/savestu                                                                - Save student information to file." << endl;
+	cout << "/loadstu                                                                - Load student information to the system from file." << endl;
+	cout << "/qryclb <ClubName>                                                      - Show all students in specific association." << endl;
+	cout << "/addclb <Name>                                                          - Add an association with specific name." << endl;
+	cout << "/delclb <Name>                                                          - Delete an association with specific name." << endl;
+	cout << "/clb <ClubName> + <ID>, <ClubName> + <Name>                             - Add a student into specific association." << endl;
+	cout << "/clb <ClubName> - <ID>, <ClubName> - <Name>                             - Delete a student from specific association." << endl;
+	cout << "/clb <ClubName> -> <NewName>                                            - Change the name of specific association." << endl;
+	cout << "/showclb                                                                - Show all associations." << endl;
+	cout << "/saveclb                                                                - Save association information into file." << endl;
+	cout << "/help                                                                   - Show help info." << endl;
+	cout << "/clear                                                                  - Clear screen." << endl;
+	cout << "/exit                                                                   - Exit." << endl;
+	
+}
+
+int main()
+{
+	manager persons; 
+	AssociationManager database;
+	mystring line, current, command, op;
+	while (1)
+	{
+		cout << "This is a graduate-undergraduate-mixed student information system." << endl;
+		cout << "Please a command (enter '/help' to check command types) :\n>>> ";
+		cin >> command;
+		for (int i = 0; i < command.length(); i += 1) if (command[i] >= 'A' and command[i] <= 'Z') command[i] += 32;
+		if (command == "/addstu")
+		{
+			getline(cin, line);
+			isstream is(line);
+			vector<mystring> args;
+			while (is >> current) args.push_back(current);
+			persons.add(args);
+			cout << "Successfully added " << args[0] << " - " << args[1] << " into the database." << endl;
+		}
+		else if (command == "/delstu")
+		{
+			cin >> current;
+			int result = (isdigit(current[0])) ? persons.del(stol(current)) : persons.del(current);
+			if (result == 1) cout << "Successfully deleted " << current << " from the database" << endl;
+			else if (result == 0) cout << current << " not found." << endl;
+			else cout << "Reference count isn't 0! Cannot delete!" << endl;
+		}
+		else if (command == "/mdfstu")
+		{
+			cin >> current;
+			int result = (isdigit(current[0])) ? persons.modify(stol(current)) : persons.modify(current);
+			if (result == 0) cout << current << " not found." << endl;
+		}
+		else if (command == "/qrystu")
+		{
+			cin >> current;
+			(isdigit(current[0])) ? persons.query(stol(current)) : persons.query(current);
+		}
+		else if (command == "/showstu") persons.show();
+		else if (command == "/help") help();
+		else if (command == "/clear") system("cls");
+		else if (command == "/exit") return 0;
+		else if (command == "/addclb")
+		{
+			cin >> current;
+			database.add(current);
+		}
+		else if (command == "/delclb")
+		{
+			cin >> current;
+			database.del(current);
+		}
+		else if (command == "/qryclb")
+		{
+			cin >> current;
+			database.query(current);
+		}
+		else if (command == "/clb")
+		{
+			cin >> line >> op >> current;
+			if (op == "+" or op == "-" or op == "->")
+			{
+				auto p = database.getclub(line);
+				if (p == nullptr) cout << "Association named " << line << " not found." << endl;
+				else
+				{
+					if (op == "+")
+					{
+						int q = isdigit(current[0]) ? p->add(persons, stol(current)) : p->add(persons, current);
+						if (q == 1) cout << "Successfully added " << current << " into association " << line << "." << endl;
+						else if (q == 0) cout << current << " not found in student list." << endl;
+						else cout << current << " already exists!" << endl;
+					}
+					else if (op == "-")
+					{
+						int q = isdigit(current[0]) ? p->del(stol(current)) : p->del(current);
+						q ? (cout << "Successfully removed " << current << " from association " << line << "." << endl) :
+							(cout << current << " not found in student list." << endl);
+					}
+					else
+					{
+						p->modify(current);
+						cout << "Successfully renamed association name to " << current << "." << endl;
+					}
+				}
+			}
+		}
+		else if (command == "/showclb") database.show();
+		else if (command == "/saveclb")
+		{
+			if (database.savelog()) cout << "Successfully saved association information into file." << endl;
+			else cout << "Unable to open file." << endl;
+		}
+		else if (command == "/savestu")
+		{
+			if (persons.savelog()) cout << "Successfully saved students to file." << endl;
+			else cout << "Unable to open file." << endl;
+		}
+		else if (command == "/loadstu")
+		{
+			if (persons.loadfile()) cout << "Successfully loaded student information to the system." << endl;
+			else cout << "Unable to open file." << endl;
+		}
+		else if (command == "/loadclb")
+		{
+			
+		}
+		cout << endl;
+		cin.sync();
+	}
+}
+```
+
+从文件中读取数据，输出即可。
+
+**AllStudent.txt**
+
+```plaintext
+9
+22281093       Jiangpeirui    21    93.00  Computer       
+22000001       Zhangerdan     21    82.00  Computer       
+22000002       Lisi           20    95.00  Computer       
+22000003       Wangwu         19    92.00  Computer       
+22000004       Zhengliu       25    97.00  Math           Huqi           MathAnalysis   
+22000008       LiGouSheng     25    88.60  Computer       WangSi         Alogrithms     
+22000010       Dingsi         23    91.00  English        LiuWu          EnglishCulture 
+22000009       Zhangyiding    24    99.00  Physics        LiuHe          Experiment     
+22000010       Huhuanhuan     21    89.00  Math           
+
+```
+
+**Association.txt**
+
+```plaintext
+BasketballTeam 3
+22000001
+22281093
+22000002
+EnglishWriting 2
+22281093
+22000004
+Football 4
+22000002
+22000003
+22000004
+22000009
+Japanese 2
+22281093
+22000004
+Tennis 1
+22000004
+VolleyballTeam 3
+22000001
+22000004
+22000009
+Volunteers 4
+22000002
+22000003
+22000004
+22000010
+acm-icpcTeam 4
+22281093
+22000002
+22000004
+22000010
+```
+
+**Commands.txt**
+
+```plaintext
+/addstu 22281093 Jiangpeirui 21 93 Computer
+/addstu 22000001 Zhangsan 20 90 Computer
+/addstu 22000002 Lisi 20 95 Computer
+/addstu 22000003 Wangwu 19 92 Computer
+/addstu 22000004 Zhengliu 25 97 Math Huqi MathAnalysis
+/qrystu 22000108
+/qrystu 22000004
+/addclb BasketballTeam 
+/addclb Volunteers
+/clb BasketballTeam + 22281093
+/clb BasketballTeam + 22000001
+/clb BasketballTeam + 22000002
+/clb Volunteers + Wangwu
+/clb Volunteers + Zhengliu
+/clb Volunteers + 22000002
+/showclb
+/mdfstu 22000001
+22000001 Zhangerdan 21 82 Computer
+/showclb
+/delstu 22000002
+/showstu
+/addstu 22000008 LiGouSheng 25 88.6 Computer WangSi Alogrithms
+/showstu
+/addclb acm-icpcTeam
+/clb acm-icpcTeam + 22281093
+/clb acm-icpcTeam + Zhangsan
+/clb acm-icpcTeam + Lisi
+/showclb
+/addstu 22000010 Dingsi 23 91 English LiuWu EnglishCulture
+/addclb EnglishWriting
+/clb EnglishWriting - 22281091
+/clb EnglishWriting + 22281093
+/clb EnglishWriting + 22000004
+/showclb
+/addstu 22000009 Zhangyiding 24 99 Physics LiuHe Experiment
+/addstu 22000010 Huhuanhuan 21 89 Math
+/clb Volunteers + Huhuanhuan
+/showstu
+/showclb
+/addclb VolleyballTeam
+/clb VolleyballTeam + 22222112
+/clb VolleyballTeam + 22000001
+/clb VolleyballTeam + 22000009
+/clb VolleyballTeam + Zhengliu
+/showclb
+/showstu
+/addclb Japanese
+/clb Japanese + 22281093
+/clb Japanese + 22210111
+/clb acm-icpcTeam + Zhengliu
+/clb Japanese + 22000004
+/showstu
+/showclb
+/addclb Tennis
+/clb Tennis + 22210111
+/clb Tennis + Zhengliu
+/clb acm-icpcTeam + Lisi
+/clb acm-icpcTeam + Huhuanhuan
+/showstu
+/showclb
+/addclb Football
+/clb Football + 22000004
+/clb Football + 22000009
+/clb Football + Lisi
+/clb Football + Wangwu
+/showclb
+/showstu
+/savestu
+/saveclb
+```
+
+### 编程题 #1
+
+*敬请期待*
+
+### 编程题 #2
+
+*敬请期待*
