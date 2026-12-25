@@ -1,0 +1,186 @@
+---
+title: P15919 题解
+authors: [0xac3375]
+tags: [洛谷, 算法题解, 动态规划, Csharp] 
+---
+
+## P15919 [TOPC 2023] Cutting into Monotone Increasing Sequence
+
+Link: [https://www.luogu.com.cn/problem/P15919](https://www.luogu.com.cn/problem/P15919)
+
+### 题目描述
+
+单调序列是指随着序列的推进，数值始终一致地增加或一致地减少的序列。换句话说，它表现出向上或向下的稳定趋势。
+
+在单调递增序列中，序列中的每一项都大于或等于前一项。数学上，对于序列 $a_1, \dots, a_n$，它是单调递增的当且仅当对于每个 $1 \le i < n$，有 $a_i \le a_{i+1}$。例如，序列 $1, 2, 2, 4, 5$ 是单调递增序列，因为每一项都大于或等于前一项。
+
+单调序列在数学的各个领域（包括微积分和分析）中都很重要，因为它们通常能简化函数及其行为分析。它们提供了一种清晰且一致的趋势，使人们更容易理解序列或函数在数值范围内的行为。
+
+我们的一位命题者非常喜欢大整数。在过去几年中，台湾线上程式设计竞赛经常出现涉及大整数的题目。这一次，我们有一个将大整数与单调递增序列结合起来的问题。你的任务是通过在数字之间的空隙中插入逗号 `,`，将一个大整数 $x$ 转换为一个单调递增序列，同时遵守以下约束：
+
+- 该单调递增序列的最后一项不超过 $b$。
+- 逗号不能插入在数字 $0$ 之前。
+- 逗号的数量最少。
+
+假设 $x$ 是一个有 $k$ 位的整数，表示为 $d_1 d_2 \cdots d_k$。例如，如果 $x = 654321 = d_1 d_2 \cdots d_6$，且 $b = 1000$，我们可以在 $d_3$ 之后和 $d_5$ 之后插入逗号，将 $x$ 转换为以下单调递增序列：$6, 54, 321$。
+
+请编写一个程序，计算将给定的大整数 $x$ 转换为由不超过给定整数 $b$ 的数组成的单调递增序列所需的最少逗号数。如果无法转换，请输出 `NO WAY`。
+
+### 输入格式
+
+输入包含两个非负整数 $x$ 和 $b$。
+
+### 输出格式
+
+输出将 $x$ 转换为由不超过 $b$ 的数组成的单调递增序列所需的最少逗号数。如果无法转换，请输出 `NO WAY`。
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+654321 1000
+```
+
+#### 输出 #1
+
+```
+2
+```
+
+### 输入输出样例 #2
+
+#### 输入 #2
+
+```
+654321 100
+```
+
+#### 输出 #2
+
+```
+NO WAY
+```
+
+### 说明/提示
+
+- $x \le 10^{100000}$
+- $b < 2^{64}$
+- 如果 $x > 0$，则没有前导零。
+
+---
+
+## Solution
+
+### 1. 题意
+
+用逗号分隔一个长数字串 $x$，要求分隔产生的每个整数从前往后单调递增且不能超过给定的上限 $b$，最小化逗号的数量。
+
+### 2. 分析
+
+这是一道典型的动态规划问题。注意到 $b \le 2^{64} ≈ 1.84 \times 10^{19}$，这也就意味着划分出来的每一段均不会超过 $20$ 个数字，因此从贪心的角度讲，也就意味着要尽可能最大化数字的长度。
+
+#### 2.0 符号说明
+
+将大整数视为字符串 $s$，参考 C# 8.0 以及 Python 的切片机制，为简明起见，我们：
+- 用记号 $\color{blue}s(i,j)$ 表示字符串 $s$ 的，下标 $i\sim j$ 的一段，对标 C# 的 `..` 运算符；
+- 用记号 $\color{blue}v(i,j)$ 表示 $s$ 对应的十进制值，对标 C# 的 `Convert.ToInt64` 或者 C++ 的 `stoi` 之类的方法。
+
+#### 2.1 dp 模型 & 还有符号说明
+
+考虑到本题同时要考虑当前的数值以及当前最优的逗号插入次数，因此动态规划使用的数组需要同时维护这两者。
+
+设数组 `dp[i]` 的每个元素皆为二元组 `(min_cnt, max_val)`，存储的是 $s(i,k-1)$ 的最优拆分方案。其中：
+- 前者表示分割成合法单增数字序列所需的最少次数，即 `dp[i].min_cnt`，记为 $\color{blue}\{C_i\}$；
+- 后者表示在这个次数最好的前提下，已被拆分的序列的第一项 $s(i,j-1)$（再往前的需要在**数值上**严格小于此值）对应的 $v(i,j-1)$ 的**最大可能值**，即 `dp[i].max_val`，记为 $\color{blue}\{V_i\}$。
+
+其中，最大化 $v(i,j-1)$ 的目的是尽可能为靠前的序列提供更大的取值范围和**更宽的小于等于约束**。
+
+#### 2.2 状态转移
+
+状态转移的核心思路是对于位置 $i$，在 $20$ 以内的范围内枚举下一段的长度 $\delta$，并调取这一段的数值 $v(i, i+\delta-1)$。
+- 若 $v(i, i+\delta - 1) > b$，意味着超限了，方案不可行，提前结束；
+- 若 $v(i, i+\delta - 1) \le b$ 的同时亦有 $v(i, i + \delta - 1) \le V_{i+\delta}$，说明当前段可以接在最优后缀之前，满足单调性。此时候选段数为 $C_{i+\delta} + 1$。
+
+按照上面两条原则不断更新 `dp[i]`，优先最小化段数 $C$，段数已被最小化的情况下最大化 $V$ 即可。
+
+#### 2.3 边界条件 & 预处理
+
+初始化时将所有的 $C_i$ 全部置零，所有的 $V_i$ 全部置最大值作为边界条件。
+
+由于题目要求“逗号不能插入在数字 $0$ 之前”，即除整个字符串开头外，任何段的开头不能带前导 $0$。因此若 $i>0$ 且 $s(i,i) = \texttt{0}$，直接跳过该位置。
+
+最终的答案就是 $C_0-1$（逗号数 $=$ 段数 $-1$）。若 $C_0 = +\infty$，意味着无解，输出 `NO WAY`。
+
+#### 2.4 时间复杂度
+
+作为经典的一维 dp，本题的时间复杂度为 $O(n)$ 且带有常数 $20$。
+
+### 3. 代码
+
+```csharp
+using System;
+using System.Numerics;
+
+class P15919
+{
+    static void Main()
+    {
+        var input = Console.ReadLine().Split();
+        string s = input[0];
+        if (s == null) return;
+        string bStr = input[1];
+        if (bStr == null) return;
+
+        if (!ulong.TryParse(bStr, out ulong b)) return;
+
+        int k = s.Length;
+        const int INF = (int)1e9;
+
+        // dp[i].Item1  : minimum number of segments for suffix s[i...k-1]
+        // dp[i].Item2  : maximum value of the first segment when the number of segments is minimal
+        var dp = new (int, ulong)[k + 1];
+        for (int i = 0; i <= k; i++)
+            dp[i] = (INF, 0);
+        dp[k] = (0, ulong.MaxValue);
+
+        for (int i = k - 1; i >= 0; --i)
+        {
+            // Constraint: no segment can start with '0' unless it's the entire number
+            if (i > 0 && s[i] == '0') continue;
+
+            ulong v = 0;
+            for (int len = 1; len <= 20 && i + len <= k; ++len)
+            {
+                int d = s[i + len - 1] - '0';
+
+                // Check if v * 10 + d > b safely
+                if (v > b / 10 || (v == b / 10 && (ulong)d > b % 10))
+                    break;
+
+                v = v * 10 + (ulong)d;
+
+                if (dp[i + len].Item1 == INF) continue;
+
+                if (v <= dp[i + len].Item2)
+                {
+                    int cnt = dp[i + len].Item1 + 1;
+                    if (cnt < dp[i].Item1 || (cnt == dp[i].Item1 && v > dp[i].Item2))
+                    {
+                        dp[i] = (cnt, v);
+                    }
+                }
+            }
+        }
+
+        if (dp[0].Item1 == INF)
+        {
+            Console.WriteLine("NO WAY");
+        }
+        else
+        {
+            Console.WriteLine(dp[0].Item1 - 1);
+        }
+    }
+}
+```

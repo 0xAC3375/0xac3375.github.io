@@ -1,0 +1,168 @@
+---
+title: UVA378 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, C++]
+---
+
+## UVA378 Intersecting Lines
+
+### 题目描述
+
+Link: [https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=5&page=show_problem&problem=314](https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=5&page=show_problem&problem=314)
+
+[PDF](https://uva.onlinejudge.org/external/3/p378.pdf)
+
+![](./uva378-1.png)
+
+### 输入格式
+
+![](./uva378-2.png)
+
+### 输出格式
+
+![](./uva378-3.png)
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+5
+0 0 4 4 0 4 4 0
+5 0 7 6 1 0 2 3
+5 0 7 6 3 -6 4 -3
+2 0 2 27 1 5 18 5
+0 3 4 0 1 2 2 5
+```
+
+#### 输出 #1
+
+```
+INTERSECTING LINES OUTPUT
+POINT 2.00 2.00
+NONE
+LINE
+POINT 2.00 5.00
+POINT 1.07 2.20
+END OF OUTPUT
+```
+
+---
+## Solution
+### 1. 题意
+- 输入若干组坐标 $(x_1,y_1),(x_2,y_2),(x_3,y_3),(x_4,y_4)$，表示经过点 $(x_1,y_1),(x_2,y_2)$ 的直线和经过 $(x_3,y_3),(x_4,y_4)$ 的直线；
+- 坐标值全部为绝对值不超过 $1000$ 的整数；
+- 针对每一组数据，判断两条直线的位置关系（相交/重合/平行）。如果相交，输出交点坐标。
+
+### 2. 分析
+一般地，直线的一般方程为 $Ax+By+C=0$，其中 $A,B$ 不能同时等于 $0$。对于经过 $(x_1,y_1)$ 和 $(x_2,y_2)$ 的直线，代入直线方程有
+
+$$
+\begin{cases} Ax_1+By_1+C=0 \\ Ax_2+By_2+C=0\end{cases}
+$$
+
+这是一个关于 $A,B,C$ 的不定方程，虽然不能直接求出值，但是能够得到 $A,B,C$ 之间的比例关系。可以求得
+
+$$
+\begin{cases}A=y_1-y_2 \\ 
+B=x_2-x_1 \\ 
+C=x_1y_2-x_2y_1\end{cases}
+$$
+
+在这里，若 $A,B,C$ 均不为零，则对于直线 $A_1x+B_1y+C_1=0$ 与 $A_2x+B_2y+C_2=0$ 而言：
+- 两直线平行的条件为 $\dfrac{A_1}{A_2} =\dfrac{B_1}{B_2}\ne\dfrac{C_1}{C_2}$；
+
+- 两直线重合的条件为 $\dfrac{A_1}{A_2} =\dfrac{B_1}{B_2}=\dfrac{C_1}{C_2}$
+
+- 其余情况为两直线相交，相交时，联立两个直线方程求解交点坐标即可，联立求得
+
+$$
+\begin{cases}
+x=-\dfrac{B_2C_1+B_1C_2}{A_2B_1-A_1B_2} \\ \\
+y=-\dfrac{A_2C_1-A_1C_2}{A_2B_1-A_1B_2}
+\end{cases}
+$$
+
+若 $B_1=B_2=0$，则重合的条件为 $\dfrac{C_1}{A_1}=\dfrac{C_2}{A_2}$，平行的条件为 $\dfrac{C_1}{A_1}\ne\dfrac{C_2}{A_2}$；
+
+若 $A_1=A_2=0$，则重合的条件为 $\dfrac{C_1}{B_1}=\dfrac{C_2}{B_2}$，平行的条件为 $\dfrac{C_1}{B_1}\ne\dfrac{C_2}{B_2}$；
+
+其余的情况均为相交。
+
+对于分式值的比较，考虑到可能的浮点误差，建议将其转化为整数乘积的比较。
+
+### 3. 代码
+
+```cpp
+#include<iostream>
+#include<cmath>
+#include<vector>
+using namespace std;
+using point = initializer_list<double>;
+
+// 直线的一般方程为 ax+by+c=0，基于此定义一个直线类line
+class line {
+public:
+	// 直接输入系数a,b,c
+	line(int _a, int _b, int _c) : a(_a), b(_b), c(_c) { }
+	line(int _x1, int _y1, int _x2, int _y2) 
+	{
+		if (_x1 == _x2) { a = 1; b = 0; c = -_x1; }
+		else if (_y1 == _y2) { a = 0; b = 1; c = -_y2; }
+		else { a = _y1 - _y2; b = _x2 - _x1; c = _x1 * _y2 - _x2 * _y1; }
+	}
+	friend bool intersecting(const line&, const line&);
+	friend bool parallel(const line&, const line&);
+	friend bool same(const line&, const line&);
+	friend point intersect_point(const line&, const line&);
+protected:
+	int a, b, c;
+};
+
+// 判断直线位置关系
+inline bool parallel(const line& _line1, const line& _line2)
+{
+	// 如果直线平行:
+	// 垂直为x轴时，两条直线的b,c不成比例，垂直于y轴时，a,c不成比例。
+	if (_line1.a == 0 and _line2.a == 0) return _line1.b * _line2.c != _line1.c * _line2.b;
+	if (_line1.b == 0 and _line2.b == 0) return _line1.a * _line2.c != _line1.c * _line2.a;
+	else
+	{
+		// 一条平行于x轴，一条平行于y轴，肯定不平行
+		if (_line1.a == 0 and _line2.b == 0 or _line1.b == 0 and _line2.a == 0) return false;
+		else return (_line1.a * _line2.b == _line2.a * _line1.b and _line1.c * _line2.a != _line1.a * _line2.c);
+	}
+}
+
+// 判断两直线重合
+inline bool same(const line& _line1, const line& _line2) 
+{
+	return (_line1.a * _line2.b == _line2.a * _line1.b and _line1.c * _line2.a == _line1.a * _line2.c); 
+}
+
+// 判断两直线相交
+inline point intersect_point(const line& _line1, const line& _line2)
+{
+	return { -1.0 * (-_line2.b * _line1.c + _line1.b * _line2.c) / (_line2.a * _line1.b - _line1.a * _line2.b),
+	1.0 * (-_line2.a * _line1.c + _line1.a * _line2.c) / (_line2.a * _line1.b - _line1.a * _line2.b) };
+}
+
+int main()
+{
+	int n, x[5] = { 0 }, y[5] = { 0 };
+	cin >> n;
+	cout << "INTERSECTING LINES OUTPUT" << endl;
+	for (int i = 1; i <= n; i += 1)
+	{
+		cin >> x[1] >> y[1] >> x[2] >> y[2] >> x[3] >> y[3] >> x[4] >> y[4];
+		if (parallel(line(x[1], y[1], x[2], y[2]), line(x[3], y[3], x[4], y[4]))) cout << "NONE" << endl;
+		else if (same(line(x[1], y[1], x[2], y[2]), line(x[3], y[3], x[4], y[4]))) cout << "LINE" << endl;
+		else
+		{
+			point intersecting_point = intersect_point(line(x[1], y[1], x[2], y[2]), line(x[3], y[3], x[4], y[4]));
+			printf("POINT %.2lf %.2lf\n", *(intersecting_point.begin()), *(intersecting_point.begin() + 1));
+		}
+	}
+	cout << "END OF OUTPUT" << endl;
+}
+```

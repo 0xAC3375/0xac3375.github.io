@@ -1,0 +1,8 @@
+{
+  "label": "杂项",
+  "position": 4,
+  "link": {
+    "type": "generated-index",
+    "description": "本专栏主要包含一些尚未完成文字说明和介绍的杂项代码。如无特别说明，内容采用 CC-BY 4.0，代码基于 MIT 协议。"
+  }
+}

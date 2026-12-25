@@ -1,0 +1,247 @@
+---
+title: P16088 题解
+author: [0x00ac3375]
+tags: [洛谷, 算法题解, 期望, 动态规划, Csharp, C++]
+---
+
+## P16088 [ICPC 2024 NAC] Manhattan Walk
+
+Link: [https://www.luogu.com.cn/problem/P16088](https://www.luogu.com.cn/problem/P16088)
+### 题目描述
+
+这是一个网格系统！你从左上角出发，想要走到右下角。每个位置都有整数坐标，并带有一个指向下方或右方的箭头，以及一个计时器。计时器每隔若干秒就会将箭头从向下翻转为向右，或从向右翻转为向下。在你开始行走时，每个箭头以相等的概率指向下或右，且每个计时器的初始时间均匀随机地选自 $0$ 到其最大等待时间之间。
+
+在任何时刻，如果你位于某个位置，你可以：
+
+- 如果新位置在网格内且当前箭头指向下，则向下移动一格。
+- 如果新位置在网格内且当前箭头指向右，则向右移动一格。
+- 等待计时器结束倒计时，使箭头从向下翻转为向右，或从向右翻转为向下。
+
+当你到达一个新位置时，你能够看到该位置的计时器，因此可以在决定下一步行动时将其考虑在内。然而，你不能提前预知未来的信息——你只能看到你当前所在网格点的计时器和箭头。你讨厌等待，希望最小化等待箭头翻转的总时间。
+
+在最优决策下，你需要等待的期望时间是多少？
+
+### 输入格式
+
+输入只有一行，包含三个整数 $r$、 $c$（$1 \le r, c \le 10^3$）和 $p$（$1 \le p \le 10^9$），其中 $r$ 是网格的行数，$c$ 是网格的列数，$p$ 是计时器可能显示的最大值。
+
+### 输出格式
+
+输出一个实数，表示在最优决策下你需要等待的期望时间。如果答案与标准答案的绝对误差或相对误差不超过 $10^{-6}$，则视为正确。
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+2 3 8
+```
+
+#### 输出 #1
+
+```
+2.875
+```
+
+### 输入输出样例 #2
+
+#### 输入 #2
+
+```
+5 5 5
+```
+
+#### 输出 #2
+
+```
+2.43223387
+```
+
+### 说明/提示
+
+翻译由 DeepSeek V3.2 完成
+
+---
+## Solution
+
+### 1. 题意
+
+还是老生常谈的 $r\times c$ 格子世界，但是这次套了一个 City Walk 的背景。
+
+- 要从左上角走到右下角，每一步只能向下或向右；
+- 每个位置会有朝下或朝右的箭头限制行动的方向（类似于闸门或者红绿灯），箭头每过 $p$ 秒就会切换一次方向，到达此处需要决定顺着箭头前进还是等待箭头切换方向；~~果然在格子世界里闲逛也要遵守交通规则~~。
+- 求从左上角到右下角的总用时的数学期望。
+
+### 2. 分析
+
+这是一道混搭了动态规划与数学期望的融合怪。然而不同于常见的从原点往外递推的设定（比如常见的过河卒问题），本题需要**从终点反向推导到起点**，计算每个格子到终点的最小期望等待时间。
+
+设 $f(i,j)$（就是代码里的 `dp`，个人不习惯数学公式里用多个字母表示单个变量）表示从格子 $(i, j)$ 走到右下角 $(r, c)$ 的最小期望等待时间。
+对于任意格子 $(i, j)$（非终点），它有两个可能的下一步方向：向下（$D$）和向右（$R$）。
+
+设向下走的期望代价为 $E_D = f(i+1,j)$，向右走的期望代价为 $E_R =f(i,j+1)$。
+
+记 $E_1 = \min(E_D, E_R)$，$E_2 = \max(E_D, E_R)$，记 $\delta = E_2 - E_1 \ge 0$。
+
+当我们位于 $(i, j)$ 时，计时器当前剩余时间 $t \sim U[0, p]$，服从均匀分布，而箭头方向等概率为下或右。
+
+可能的决策如下：
+1. 如果箭头指向代价较小的方向（$E_1$），我们直接移动，等待时间为 $0$；
+2. 如果箭头指向代价较大的方向（$E_2$），可以直接沿当前方向移动，总期望为 $E_2$。
+3. 或者在第 2 条的基础上，等待 $t$ 秒让箭头翻转，然后沿代价较小的方向移动，总期望为 $t + E_1$。
+  我们会选择 $\min(E_2, t + E_1)$。
+
+由于 $t$ 在 $[0, p]$ 上均匀分布，我们需要对上面的代价计算数学期望：
+
+$$
+E[\min(E_2, t + E_1)] = \frac{1}{p} \int_0^p \min(E_1 + \delta, E_1 + t) \text{d}t = E_1 + \dfrac{1}{p} \int_0^p \min(\delta, t) \text{d} t
+$$
+
+分情况讨论积分结果：
+
+1. 若 $\delta \ge p$：对所有 $t \in [0,p]$ 都有 $t + E_1 \le E_2$，积分结果为 $E_1 + \dfrac{p}{2}$。此时期望等待贡献为 $\dfrac{p}{2}$。
+2. 若 $\delta < p$：积分在 $t=\delta$ 处分段，计算得积分结果为 $E_1 p + p\delta - \dfrac{\delta^2}{2}$。此时期望等待贡献为 $\delta - \dfrac{\delta^2}{2p}$。
+
+结合箭头方向朝下朝右均为 $50\%$ 的概率，最终状态转移方程为：
+
+$$
+\boxed{
+f(i,j) = E_1 + \begin{cases}
+p/4 &, \delta > p \\
+\dfrac{\delta}{2} - \dfrac{\delta^2}{4p} &, \delta \le p
+\end{cases}
+}
+$$
+
+其中
+
+$$
+E_1 = \min\left[f(i, j + 1), f(i+1, j)\right]
+$$
+
+$$
+\delta = \max\left[f(i, j + 1), f(i+1, j)\right] - \min\left[f(i, j + 1), f(i+1, j)\right]
+$$
+
+而 $\boxed{f(0,0)}$ 就是要输出的答案。
+
+对于边界格子（只有一条合法路径），相当于另一方向的代价为无穷大，必然满足 $\delta > p$，退化为 $f(i, j) = f(i, j + 1) + \dfrac{p}{4}$ 或者 $f(i, j) = f(i + 1, j) + \dfrac{p}{4}$，同样与公式一致。
+
+按照上述公式从终点推到起点即可。由于递推是基于二维数组，通过双重循环实现，因此时间复杂度和空间复杂度皆为 $O(rc)$。
+
+### 3. 代码
+
+::::info[C#]
+
+```csharp
+using System;
+using System.Collections.Generic;
+
+class P16088
+{
+    public static decimal[,] dp;
+    public static int r, c, p;
+
+    public static void Main()
+    {
+        string[] input = Console.ReadLine().Split();
+        r = Convert.ToInt32(input[0]);
+        c = Convert.ToInt32(input[1]);
+        p = Convert.ToInt32(input[2]);
+
+        // dp[i, j] 表示从 (i, j) 到 (r-1, c-1) 的最小期望等待时间
+        dp = new decimal[r + 1, c + 1];
+
+        // 初始化边界条件
+        for (int j = c - 2; j >= 0; --j)
+        {
+            dp[r - 1, j] = dp[r - 1, j + 1] + p * 0.25m;
+        }
+        for (int i = r - 2; i >= 0; --i)
+        {
+            dp[i, c - 1] = dp[i + 1, c - 1] + p * 0.25m;
+        }
+
+        // 从右下角往左上角递推
+        for (int i = r - 2; i >= 0; --i)
+        {
+            for (int j = c - 2; j >= 0; --j)
+            {
+                decimal down = dp[i + 1, j], right = dp[i, j + 1];
+                decimal mn = Math.Min(down, right), diff = Math.Abs(down - right);
+
+                if (diff > p)
+                {
+                    dp[i, j] = mn + p * 0.25m;
+                }
+                else
+                {
+                    dp[i, j] = mn + diff * 0.5m - (diff * diff) / (4m * p);
+                }
+            }
+        }
+
+        Console.WriteLine($"{dp[0, 0]:G25}");
+    }
+}
+```
+
+::::
+
+::::info[C++]
+
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main()
+{
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    int r, c;
+    double p;
+    if (!(cin >> r >> c >> p)) return 0;
+
+    // dp[i][j] 表示从 (i, j) 到 (r-1, c-1) 的最小期望等待时间
+    vector<vector<double>> dp(r, vector<double>(c, 0.0));
+
+    // 填充最后一行（只能向右）
+    for (int j = c - 2; j >= 0; --j)
+    {
+        dp[r-1][j] = dp[r-1][j+1] + p / 4.0;
+    }
+
+    // 填充最后一列（只能向下）
+    for (int i = r - 2; i >= 0; --i)
+    {
+        dp[i][c-1] = dp[i+1][c-1] + p / 4.0;
+    }
+
+    // 填充其余格子（从右下角向左上角递推）
+    for (int i = r - 2; i >= 0; --i)
+    {
+        for (int j = c - 2; j >= 0; --j)
+        {
+            double down = dp[i+1][j];
+            double right = dp[i][j+1];
+            
+            double mn = min(down, right);
+            double diff = abs(down - right);
+
+            if (diff > p)
+            {
+                dp[i][j] = mn + p / 4.0;
+            }
+            else
+            {
+                dp[i][j] = mn + diff / 2.0 - (diff * diff) / (4.0 * p);
+            }
+        }
+    }
+
+    cout << fixed << setprecision(10) << dp[0][0] << "\n";
+    return 0;
+}
+```
+::::

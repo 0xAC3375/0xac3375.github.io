@@ -1,0 +1,198 @@
+---
+title: UVA344 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, python]
+---
+
+## UVA344 Roman Digititis
+### 题目描述
+
+Link: [https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=5&page=show_problem&problem=280](https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=5&page=show_problem&problem=280)
+
+[PDF](https://uva.onlinejudge.org/external/3/p344.pdf)
+
+![](./uva344-1.png)
+
+### 输入格式
+
+![](./uva344-2.png)
+
+### 输出格式
+
+![](./uva344-3.png)
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+1
+2
+20
+99
+0
+```
+
+#### 输出 #1
+
+```
+1: 1 i, 0 v, 0 x, 0 l, 0 c
+2: 3 i, 0 v, 0 x, 0 l, 0 c
+20: 28 i, 10 v, 14 x, 0 l, 0 c
+99: 140 i, 50 v, 150 x, 50 l, 10 c
+```
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+1
+2
+20
+99
+0
+```
+
+#### 输出 #1
+
+```
+1: 1 i, 0 v, 0 x, 0 l, 0 c
+2: 3 i, 0 v, 0 x, 0 l, 0 c
+20: 28 i, 10 v, 14 x, 0 l, 0 c
+99: 140 i, 50 v, 150 x, 50 l, 10 c
+```
+---
+## Solution
+### 大致题意
+输入一个 $100$ 以内的数 $n$，输出用罗马数字表示 $1\sim n$ 需要每种字母多少个。
+
+### 分析
+本题的数据范围不大，解法上基本可以参考 [P1465](https://www.luogu.com.cn/problem/P1465)。这里提供一种 Python 的解法。
+
+#### 1. 枚举特殊数字
+
+罗马数字中 $\text{i,v,x,l,c,d,m}$ 分别表示 $1,5,10,50,100,500,1000$，需要特殊注意的是 $4,9,90,400$ 这种用左置字母表示“差一点”含义的情形。基于这一点，我们可以把所有需要特殊考虑的数字全部进行枚举（性质上可以理解为“半打表”）。参考代码：
+```python
+def arabic_to_roman(num):
+        roman_numerals = {
+            1000: 'm',
+            900: 'cm',
+            500: 'd',
+            400: 'cd',
+            100: 'c',
+            90: 'xc',
+            50: 'l',
+            40: 'xl',
+            10: 'x',
+            9: 'ix',
+            5: 'v',
+            4: 'iv',
+            1: 'i'
+        }
+```
+
+#### 2. 目标数字转化为罗马数字
+
+我们知道，常规的 [$10$ 进制转化为 $x$ 进制](https://www.luogu.com.cn/problem/B3619)本质上是用 $x$ 的整数幂次从高次到低次将这个数凑出来。本题中整数转罗马数字的过程和常规的进制转化类似，本质上就是按照由大到小的顺序用上面列出的数字凑出目标数字。参考代码：
+```python
+roman_numeral = ''
+for value, numeral in roman_numerals.items():
+    while num >= value:
+         roman_numeral += numeral
+         num -= value
+return roman_numeral
+```
+
+#### 3. 统计与输出
+统计过程本质上就是统计每个罗马数字表示中每种字母出现了多少次，由于数据范围不大，直接暴力循环即可。参考代码：
+```python
+charset=["i","v","x","l","c","d","m"]
+cnt=[0,0,0,0,0,0,0]
+i=0
+v=0
+x=0
+l=0
+c=0
+d=0
+m=0
+
+for p in range(value+1):
+    st=arabic_to_roman(p)
+    for q in range(len(st)):
+        if(st[q]=="i"):cnt[0]+=1
+        if(st[q]=="v"):cnt[1]+=1
+        if(st[q]=="x"):cnt[2]+=1
+        if(st[q]=="l"):cnt[3]+=1
+        if(st[q]=="c"):cnt[4]+=1
+        if(st[q]=="d"):cnt[5]+=1
+        if(st[q]=="m"):cnt[6]+=1
+```
+输出操作注意按照题目要求的格式输出即可（先输出目标数字和冒号，然后用逗号分隔的形式输出数量和字母）。参考代码：
+```python
+print("%d: "%value,end="")
+    for q in range(5):
+        print(cnt[q],charset[q],end=", ") if(q!=4) else print(cnt[q],charset[q])
+```
+#### 4. 杂项
+- Python 允许嵌套定义函数；
+
+### 完整代码
+```python
+from email import charset
+
+def solve(value):
+    def arabic_to_roman(num):
+        roman_numerals = {
+            1000: 'm',
+            900: 'cm',
+            500: 'd',
+            400: 'cd',
+            100: 'c',
+            90: 'xc',
+            50: 'l',
+            40: 'xl',
+            10: 'x',
+            9: 'ix',
+            5: 'v',
+            4: 'iv',
+            1: 'i'
+        }
+        roman_numeral = ''
+        for value, numeral in roman_numerals.items():
+            while num >= value:
+                roman_numeral += numeral
+                num -= value
+        return roman_numeral
+
+    charset=["i","v","x","l","c","d","m"]
+    cnt=[0,0,0,0,0,0,0]
+    i=0
+    v=0
+    x=0
+    l=0
+    c=0
+    d=0
+    m=0
+
+    for p in range(value+1):
+        st=arabic_to_roman(p)
+        for q in range(len(st)):
+            if(st[q]=="i"):cnt[0]+=1
+            if(st[q]=="v"):cnt[1]+=1
+            if(st[q]=="x"):cnt[2]+=1
+            if(st[q]=="l"):cnt[3]+=1
+            if(st[q]=="c"):cnt[4]+=1
+            if(st[q]=="d"):cnt[5]+=1
+            if(st[q]=="m"):cnt[6]+=1
+
+    print("%d: "%value,end="")
+    for q in range(5):
+        print(cnt[q],charset[q],end=", ") if(q!=4) else print(cnt[q],charset[q])
+
+while(1):
+    x=int(input())
+    if(x):solve(x)
+    else: break
+
+```

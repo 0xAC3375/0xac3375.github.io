@@ -1,0 +1,208 @@
+---
+title: P15904 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, 计算几何, Csharp]
+---
+
+## P15904 [TOPC 2025] Stapler
+
+Link: [https://www.luogu.com.cn/problem/P15904](https://www.luogu.com.cn/problem/P15904)
+
+### 题目描述
+
+爱丽丝在玩具店销售一款新型游戏机。在售卖新游戏机时，她会用订书机将收据钉在包装盒上。
+
+然而，订书机在包装盒上会穿透两个点，并在这两点之间的整个线段上造成损坏。如果该线段（包括端点）的任何部分与游戏机屏幕（包括其边界）重叠，屏幕就会被损坏，爱丽丝必须赔偿这台游戏机。
+
+幸运的是，激光可以揭示包装盒内屏幕的确切位置。游戏机屏幕是一个边与坐标轴平行的矩形，其左下角坐标为 $(x_l, y_l)$，右上角坐标为 $(x_r, y_r)$。
+
+爱丽丝计划在点 $(x_1, y_1)$ 和 $(x_2, y_2)$ 处钉包装盒。请帮助她判断订书机是否会损坏屏幕。如果会损坏，请立即阻止她。
+
+### 输入格式
+
+每个测试点包含多个测试用例。第一行包含测试用例的数量 $t$，接下来是每个测试用例的描述。
+
+每个测试用例的第一行包含四个整数 $x_l, y_l, x_r, y_r$，表示屏幕左下角和右上角的坐标。
+
+每个测试用例的第二行包含四个整数 $x_1, y_1, x_2, y_2$，表示预期的订书机穿透点坐标。
+
+### 输出格式
+
+对于每个测试用例，如果爱丽丝会损坏屏幕，则输出一行 `STOP`，否则输出 `OK`。
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+3
+0 0 5 5
+0 10 10 0
+0 0 5 5
+6 6 6 7
+0 0 5 5
+1 1 2 2
+```
+
+#### 输出 #1
+
+```
+STOP
+OK
+STOP
+```
+
+### 说明/提示
+
+- $1 \le t \le 10^4$
+- 屏幕面积大于 $0$。
+- 订书机两点的距离大于 $0$。
+- 所有坐标均为绝对值不超过 $10^4$ 的整数。
+
+---
+## Solution
+### 1. 题意
+
+已知一个矩形的两个对角的坐标 $L(x_L, y_L)$，$R(x_R,y_R)$ 以及经过 $P_1(x_1,y_1)$ 和 $P_2(x_2,y_2)$ 的**线段**，判断线段是否存在某一部分落在**闭矩形**（内部及边界）内部。
+
+### 2. 分析
+
+为简明起见，以下假设 $x_L<x_R,y_L<y_R$（相反的情况 swap 一下就好），并将 **矩形内部含边界** 简称为 **闭矩形**。
+
+核心思路就是中学数学的**分类讨论**：
+
+1. 线段的某个端点是否落在闭矩形里？如果是，则线段必然会有在矩形内部或边界的部分，输出 `STOP`。
+2. 如果线段的两个端点的横坐标都不在 $[x_L,x_R]$ **或** 两个纵坐标均不在 $[y_L,y_R]$，则不可能碰到矩形，输出 `OK`。
+3. 如果没有端点在闭矩形内，但是至少有一个端点的坐标落在第 2 条的区间内，处理思路如下：
+    - 求出连线 $P_1P_2$ 的方程；
+    - 代入矩形边界的水平线或垂直线的横纵坐标，判断与**边界所在直线**的交点是否位于第 2 条的区间里。如果是，输出 `STOP`，否则输出 `OK`。
+
+对于上述第 3 条的情况，在 $P_1P_2$ **斜率存在且不为零**的情况下：
+ 
+- 直线的方程用 $x$ 表示是 $y = \dfrac{y_2 - y_1}{x_2 - x_1} x + \dfrac{x_2 y_1 - x_1 y_2}{x_2 - x_1}$；
+
+- 用 $y$ 表示是 $x = \dfrac{x_2 - x_1}{y_2 - y_1} y + \dfrac{x_1 y_2 - x_2 y_1}{y_2 - y_1}$；
+
+$P_1P_2$ 斜率不存在或为零时：
+
+- 方程直接就是 $x=x_1$ 或者 $y=y_1$。
+ 
+此外，上面的标准公式由于包含除法操作，编写判定函数（边界检测）时，建议将 $x_1-x_2$ 和 $y_1-y_2$ 乘过去避免出现浮点误差。
+
+### 3. 代码
+
+```csharp
+using System;
+
+class P15904
+{
+    // 判断某个端点是否在矩形内
+    static bool InRectangle(int x, int y, int xl, int yl, int xr, int yr)
+    {
+        return x >= xl && x <= xr && y >= yl && y <= yr;
+    }
+
+    // 判断线段是否与 y = y_target 相交，并且交点坐标在 [xl, xr]
+    static bool EdgeDetect_Y(int x1, int y1, int x2, int y2, int y_target, int xl, int xr)
+    {
+        if ((y1 - y_target) * (y2 - y_target) > 0)
+        { 
+            return false; 
+        }
+        if (y1 == y2)
+        {
+            return y1 == y_target && Math.Max(x1, x2) >= xl && Math.Min(x1, x2) <= xr;
+        }
+        if ((y_target - y1) * (y2 - y1) < 0)
+        {
+            return false;
+        }
+        if (Math.Abs(y_target - y1) > Math.Abs(y2 - y1))
+        {
+            return false;
+        }
+        long det = 1L * x1 * (y2 - y1) + 1L * (y_target - y1) * (x2 - x1);
+        if (y2 - y1 > 0)
+        {
+            return 1L * xl * (y2 - y1) <= det && det <= 1L * xr * (y2 - y1);
+        }
+        else
+        {
+            return 1L * xl * (y2 - y1) >= det && det >= 1L * xr * (y2 - y1);
+        }
+    }
+
+    // 检测线段是否与 x = x_target 相交，并且交点坐标在 [yl, yr]
+    static bool EdgeDetect_X(int x1, int y1, int x2, int y2, int x_target, int yl, int yr)
+    {
+        if ((x1 - x_target) * (x2 - x_target) > 0)
+        {
+            return false;
+        }
+        if (x1 == x2)
+        {
+            return x1 == x_target && Math.Max(y1, y2) >= yl && Math.Min(y1, y2) <= yr;
+        }
+        if ((x_target - x1) * (x2 - x1) < 0)
+        {
+            return false;
+        }
+        if (Math.Abs(x_target - x1) > Math.Abs((x2 - x1)))
+        {
+            return false;
+        }
+        long det = 1L * y1 * (x2 - x1) + 1L * (x_target - x1) * (y2 - y1);
+        if ((x2 - x1) > 0)
+        {
+            return 1L * yl * (x2 - x1) <= det && det <= 1L * yr * (x2 - x1);
+        }
+        else
+        {
+            return 1L * yl * (x2 - x1) >= det && det >= 1L * yr * (x2 - x1);
+        }
+    }
+
+    static void Main()
+    {
+        int t = int.Parse(Console.ReadLine());
+        while (t-- > 0)
+        {
+            var parts = Console.ReadLine().Split();
+            int xl = int.Parse(parts[0]);
+            int yl = int.Parse(parts[1]);
+            int xr = int.Parse(parts[2]);
+            int yr = int.Parse(parts[3]);
+
+            parts = Console.ReadLine().Split();
+            int x1 = int.Parse(parts[0]);
+            int y1 = int.Parse(parts[1]);
+            int x2 = int.Parse(parts[2]);
+            int y2 = int.Parse(parts[3]);
+
+            bool stop = false;
+            if (InRectangle(x1, y1, xl, yl, xr, yr) || InRectangle(x2, y2, xl, yl, xr, yr))
+            {
+                stop = true;
+            }
+            else
+            {
+                if (EdgeDetect_Y(x1, y1, x2, y2, yl, xl, xr) ||
+                    EdgeDetect_Y(x1, y1, x2, y2, yr, xl, xr) ||
+                    EdgeDetect_X(x1, y1, x2, y2, xl, yl, yr) ||
+                    EdgeDetect_X(x1, y1, x2, y2, xr, yl, yr))
+                {
+                    stop = true;
+                }
+            }
+
+            Console.WriteLine(stop ? "STOP" : "OK");
+        }
+    }
+}
+```
+
+### 4. 轶事
+
+本题的原型是 2025 年 6 月一则引起广泛热议的新闻。
+
+具体请参见这里：[[1]](https://news.qq.com/rain/a/20250606A06X1F00?suid=&media_id=) [[2]](https://news.mydrivers.com/1/1062/1062775.htm?ref=)。

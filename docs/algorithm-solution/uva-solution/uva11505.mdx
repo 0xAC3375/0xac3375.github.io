@@ -1,0 +1,118 @@
+---
+title: UVA11505 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, 模拟, C++]
+---
+
+## UVA11505 Logo
+
+Link: [https://www.luogu.com.cn/problem/UVA11505](https://www.luogu.com.cn/problem/UVA11505)
+
+### 题目描述
+
+[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=27&page=show_problem&problem=2500
+
+[PDF](https://uva.onlinejudge.org/external/115/p11505.pdf)
+
+![](./uva11505-1.png)
+
+### 输入格式
+
+![](./uva11505-2.png)
+
+### 输出格式
+
+![](./uva11505-3.png)
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+1
+5
+fd 100
+lt 120
+fd 100
+lt 120
+fd 100
+```
+
+#### 输出 #1
+
+```
+0
+```
+---
+
+## Solution
+### 大致题意
+有一只海龟能够接受若干条指令。
+
+指令 `fd <r> ` 能够让海龟面朝当前的方向前进 $r$ 距离，指令 `lt <a> ` 能够让海龟顺时针转动 $a$ 角度。与之类似，`rt <a>` 和 `bk <r>` 会使得海龟逆时针转动或者倒退。
+
+输入若干条这样的指令，求最终海龟的位置到原点的直线距离，四舍五入到最接近的整数。
+
+### 分析
+本题的单个测试点有多组数据，每组数据包含的指令条数不超过 $1000$ 条，因此可以**直接模拟**。由于最终只需要求解距离，不需要输出方向的角度，因此初始角度直接设置为 $0\degree$ 即可（**初始角度只会影响到原点位矢的方向，不会改变位移的大小**）。
+
+若目前朝向的角度为 $\theta$，当前的位置坐标为 $(x,y)$，则：
+
+- 如果接受到 `fd <r>` 指令，则 $x$ 的值增加 $r\cos\theta$，$y$ 的值增加 $r\sin\theta$。
+- 如果接受到 `lt <a> ` 指令，$\theta$ 增加相应的角度即可（若本题要求输出最终的方向，则角度需要对 $360$ 求余）。
+- `rt <a>` 和 `bk <r>` 的处理方法与之类似。
+
+### 代码
+```cpp
+#include<iostream>
+#include<string>
+#include<cmath>
+using namespace std;
+long long n, t, value;
+const long double PI = 3.14159265358979323846l;
+string command;
+void solve(void)
+{
+	//有的人习惯把x,y坐标和角度设为全局变量，对于多组数据的测试点，一组数据结束后一定记得要归零！
+	long double x = 0.0l, y = 0.0l;
+	int dir = 0;
+	cin >> n;
+	for (int i = 1; i <= n; i += 1)
+	{
+		cin >> command >> value;
+		//进行转向时, 更新角度
+		if (command == "lt") dir = (dir + value) % 360; 
+		//fd命令表示前进指定的距离, 距离乘以角度的正弦/余弦值就是x和y方向上的距离
+		if (command == "fd")
+		{
+			x += 1.0l*value * cosl(1.0l*dir * PI / 180.0l);
+			y += 1.0l*value * sinl(1.0l*dir * PI / 180.0l);
+		}
+		if(command == "rt")
+		{
+			dir -= value;
+			if(dir < 0) dir += 360;
+		}
+		if (command == "bk")
+		{
+			x -= 1.0l*value * cosl(1.0l*dir * PI / 180.0l);
+			y -= 1.0l*value * sinl(1.0l*dir * PI / 180.0l);
+		}
+     
+	}
+	//输出到起点的直线距离, 四舍五入到最接近的整数
+	printf("%.0Lf\n", sqrtl(powl(x, 2) + powl(y, 2)));
+	return;
+}
+int main()
+{
+	cin >> t;
+	while (t)
+	{
+		solve();
+		t -= 1;
+	}
+	return 0;
+}
+```
+2023.08.21 更新：修正代码和分析中的漏洞。

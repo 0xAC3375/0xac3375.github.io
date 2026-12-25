@@ -1,0 +1,122 @@
+---
+title: P11002 题解
+authors: [0xac3375]
+tags: [洛谷, 算法题解, python, Csharp] 
+---
+
+## P11002 [蓝桥杯 2024 省 Python B] 神奇闹钟
+
+Link: [https://www.luogu.com.cn/problem/P11002](https://www.luogu.com.cn/problem/P11002)
+
+### 题目描述
+
+小蓝发现了一个神奇的闹钟，从纪元时间（$1970$ 年 $1$ 月 $1$ 日 $00:00:00$）开始，每经过 $x$ 分钟，这个闹钟便会触发一次闹铃（纪元时间也会响铃）。这引起了小蓝的兴趣，他想要好好研究下这个闹钟。
+
+对于给出的任意一个格式为 `yyyy-MM-dd HH:mm:ss` 的时间，小蓝想要知道在这个时间点之前（包含这个时间点）的最近的一次闹铃时间是哪个时间？
+
+注意，你不必考虑时区问题。
+
+### 输入格式
+
+输入的第一行包含一个整数 $T$，表示每次输入包含 $T$ 组数据。
+
+接下来依次描述 $T$ 组数据。
+
+每组数据一行，包含一个时间（格式为 `yyyy-MM-dd HH:mm:ss`）和一个整数 $x$，其中 $x$ 表示闹铃时间间隔（单位为分钟）。
+
+### 输出格式
+
+输出 $T$ 行，每行包含一个时间（格式为 `yyyy-MM-dd HH:mm:ss`），依次表示每组数据的答案。
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+2
+2016-09-07 18:24:33 10
+2037-01-05 01:40:43 30
+
+```
+
+#### 输出 #1
+
+```
+2016-09-07 18:20:00
+2037-01-05 01:30:00
+
+```
+
+### 说明/提示
+
+对于所有评测用例，$1 \le T \le 10，1 \le x \le 1000$，保证所有的时间格式都是合法的。
+
+---
+## Solution
+### 1. 题意
+一个闹钟从 $1970$ 年 $1$ 月 $1$ 日 $00:00:00$ 每隔固定的时间响铃一次，输入一个时间，求最近一次响铃是什么时候。
+
+### 2. 分析
+
+题目既然都说 Python 了，那么这里就用 Python 求解。
+
+处理这种类型的日期问题可以利用 Python 自带的 datetime 模块求解。具体步骤如下：
+
+1. 求出给定日期与 $1970$ 年 $1$ 月 $1$ 日 $00:00:00$ 之间相差的秒数；
+2. 秒数对 $60$ **整除**求出分钟数；
+3. 分钟数对间隔的分钟数（也就是题中的 $x$）**整除**求出经历了多少个周期；
+4. 周期数乘以 $x$，然后作为成员函数 `timedelta` 的参数加在 $1970$ 年 $1$ 月 $1$ 日 $00:00:00$ 上（代码表示为 `datetime(1970,1,1,0,0,0) + timedelta(minutes = 周期数乘以x)`）；
+
+值得注意的是，Python 的 datetime 对象如果直接用 print 函数输出，会自动被转化为 `yyyy-mm-dd hh:mm:ss` 的格式，因此无需再进行字符串格式化的操作。
+
+### 3. 代码
+#### (1) Python
+```python
+from datetime import *
+t = int(input())
+for i in range(t):
+    ymd, hms, delta = input().split()
+    year, month, day = ymd.split("-")
+    hour, minute, second = hms.split(":")
+    current = datetime(int(year), int(month), int(day),
+                       int(hour), int(minute), int(second))
+    delta = int(delta)
+    periods = int((current - datetime(1970, 1, 1, 0, 0, 0)).total_seconds()) // 60 // delta
+    result = datetime(1970, 1, 1, 0, 0, 0) + timedelta(minutes = periods * delta)
+    print(result)
+
+```
+#### (2) C#
+C# 也可以使用 DateTime 对象求解此题，唯一需要注意的是输出要表示成题目的格式。
+```csharp
+using System;
+
+public class P11002
+{
+    static void Main()
+    {
+        int t = int.Parse(Console.ReadLine());
+        for (int i = 0; i < t; i++)
+        {
+            string[] input = Console.ReadLine().Split();
+            string[] ymd = input[0].Split('-');
+            string[] hms = input[1].Split(':');
+            int delta = int.Parse(input[2]);
+
+            DateTime current = new DateTime(
+                int.Parse(ymd[0]), int.Parse(ymd[1]), int.Parse(ymd[2]),
+                int.Parse(hms[0]), int.Parse(hms[1]), int.Parse(hms[2]));
+
+            DateTime epoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            long periods = (long)((current - epoch).TotalSeconds) / 60 / delta;
+
+            DateTime result = epoch.AddMinutes(periods * delta);
+            Console.WriteLine(result.ToString("yyyy-MM-dd HH:mm:ss"));
+        }
+    }
+}
+
+```
+### 4. 轶事
+1. 在 Visual Studio 2022 的拖拽式操作的加持下，C# 设计带有 GUI 的窗体应用程序（相较于 Python 和 Java）变得非常方便；
+2. 从 C# 9.0 起，C# 的程序可以不定义主函数和主类，直接像 Python 一样罗列几个顶级语句就可以执行。

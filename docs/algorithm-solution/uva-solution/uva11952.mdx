@@ -1,0 +1,143 @@
+---
+title: UVA11952 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, 模拟, 进制, python]
+---
+
+## UVA11952 Arithmetic
+### 题目描述
+
+Link: [https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=229&page=show_problem&problem=3103](https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=229&page=show_problem&problem=3103)
+
+[PDF](https://uva.onlinejudge.org/external/119/p11952.pdf)
+
+![](./uva11952-1.png)
+
+### 输入格式
+
+![](./uva11952-2.png)
+
+### 输出格式
+
+![](./uva11952-3.png)
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+4
+155 + 102 = 301
+1022 + 221 = 1303
+6502 + 6800 = 11202
+515 + 7 = 522
+```
+
+#### 输出 #1
+
+```
+6
+4
+0
+10
+```
+
+---
+## Solution
+### 大致题意
+- 输入若干组加法算式，判断这些加法算式在多少进制下能够成立（例如 $5+4=10$ 在 $9$ 进制下成立）。
+- 如果找不到合适的进制就输出 $0$。
+
+### 分析
+
+#### 1. 特别注意 - 一进制
+根据题意，一进制下只有数字 $1$，因此一个只由 $1$ 构成的字符串在 $1$ 进制下的值（十进制数值）就是这个字符串的长度。在 Python 中，字符串长度可以用函数 `len` 来获取。
+
+#### 2. 关于非十进制
+
+在非十进制下...
+- 数字 $0\sim9$ 正常表示 $0\sim9$；
+- 字母 $\text{A}\sim \text{Z}$ 表示 $10\sim 35$（本题不涉及）；
+- $36$ 进制以下，字母不区分大小写，$36\sim 62(64)$ 进制下，区分大小写（本题不涉及）。
+
+将非十进制数字转化为十进制，可以将每个数位上的数字减去字符 `'0'` 的 ASCII 值（$=48$），然后按照每一位乘以进制数 $B$ 的幂次累加即可。例如，$16$ 进制下的数字 $2153_{(16)}$ 转化为十进制，等于 $2\times16^3+1\times16^2+5\times16+3=8531$。Python 中，也可以使用形如 `int(string,base)` 的语句直接把字符串 `string` 按照 `base` 进制转化为十进制值（前提是这个字符串只包含数字和字母且进制为 $2\sim36$）。
+
+在 Python 中，要获取字符串某个位置字符的 ASCII 值（或者 Unicode 编码的值），可以使用函数 `ord`。
+
+对包括一进制在内的非十进制转化为十进制的参考函数如下。下述代码中的参数 `string` 是表示数值的字符串，`base` 是进制。一旦出现了不合法的情况（$B$ 进制下不能出现大于等于 $B$ 的数字，$1$ 进制下只有数字 $1$），函数会直接返回 $-1$。
+```python
+def str2num(string,base):
+    result=0
+    if(base==1):
+        for i in range(len(string)):
+            if(string[i] in '023456789'):return -1
+        return len(string)
+    else:
+        for i in range(len(string)):
+            if(ord(string[i])-48>=base):return -1
+            else:result+=(ord(string[i])-48)*pow(base,len(string)-1-i)
+        return result
+```
+
+#### 3. 输入
+本题的输入中，加号和两个数字、等号和两个数字之间有一个空格，因此直接使用 `input().split()`，即可将每一行输入拆分为五部分，其中第 $1,3,5$ 个元素就是 $A,B,C$，参考代码如下：
+```python
+a,plus,b,equal,c=input().split()
+```
+
+#### 4. 尝试不同的进制
+依次从 $1$ 开始尝试可能的进制，一旦发现表达式在某个进制下合法并且满足等式成立，直接输出即可。
+
+参考代码：
+```python
+a,plus,b,equal,c=input().split()
+    found=False
+    for j in range(1,51,1):
+        A=str2num(a,j)
+        B=str2num(b,j)
+        C=str2num(c,j)
+        if(A==-1 or B==-1 or C==-1):continue
+        else:
+            if(A+B==C):
+                print(j)
+                found=True
+                break
+    if(found==False):print(0)
+```
+
+#### 5. 杂项
+1. 本题的题干中**没有明确说明这里的 $B$ 最大是多少**，这一点是题目描述中的瑕疵。上述代码中，一旦试到 $50$ 进制还不成立就判定无解。在此条件下，如果有人构造出 $1\sim50$ 进制下都不成立但是 $51$ 进制下成立的数据，这就是一次大获成功的 hack。理论上，这个尝试进制的上限越大，程序的鲁棒性就越好，但是效率也越低。
+
+2. 本题可以算是整个 UVA 题库中为数不多的，输入格式朴素，不花里胡哨的题目。
+
+### 完整代码
+```python
+def str2num(string,base):
+    result=0
+    if(base==1):
+        for i in range(len(string)):
+            if(string[i] in '023456789'):return -1
+        return len(string)
+    else:
+        for i in range(len(string)):
+            if(ord(string[i])-48>=base):return -1
+            else:result+=(ord(string[i])-48)*pow(base,len(string)-1-i)
+        return result
+
+t=int(input())
+for i in range(t):
+    a,plus,b,equal,c=input().split()
+    found=False
+    for j in range(1,50,1):
+        A=str2num(a,j)
+        B=str2num(b,j)
+        C=str2num(c,j)
+        if(A==-1 or B==-1 or C==-1):continue
+        else:
+            if(A+B==C):
+                print(j)
+                found=True
+                break
+    if(found==False):print(0)
+
+```

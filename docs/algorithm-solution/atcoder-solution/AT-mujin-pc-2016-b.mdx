@@ -1,0 +1,111 @@
+---
+title: AtCoder mujin-pc 2016-b 题解
+authors: [0xac3375]
+tags: [AtCoder题解, 算法题解, 计算几何, C++] 
+---
+
+## AT_mujin_pc_2016_b ロボットアーム
+
+Link: [https://atcoder.jp/contests/mujin-pc-2016/tasks/mujin_pc_2016_b](https://atcoder.jp/contests/mujin-pc-2016/tasks/mujin_pc_2016_b)
+
+### 题目描述
+
+想象一只机器人手臂，将其看作是二维的一条线 $O-A-B-C$，其中 $O$ 这个点固定在原点 $(0,0)$。
+
+如下图所示。
+
+![](./AT-mujin-pc-2016-b-1.png)
+
+现在，你可以改变 $\angle O,\ \angle A$ 和 $\angle B$ 的角度，但不可以改变任何线段的长度。
+
+现在给定各条线段的长度，你需要计算 $C$ 能到达的范围总面积。
+
+### 输入格式
+
+$$l_{OA}\ l_{AB}\ l_{BC}$$
+
+### 输出格式
+
+输出 $C$ 可以到达的范围面积，误差不超过 $10^{-6}$ 都会视作正确答案。
+
+**在最后输出换行。**
+
+#### 样例数据
+
+**样例 1**
+
+```
+1 1 1
+```
+
+```
+28.2743338823
+```
+
+解释：
+
+![](https://i-blog.csdnimg.cn/img_convert/84accdf3fccd1d968fe4e3c6b00c1e06.png)
+
+**样例 2**
+
+```
+3 1 1
+```
+
+```
+75.3982236862
+```
+
+解释：
+
+![](https://i-blog.csdnimg.cn/img_convert/d371209998f4e10fde65a6d73df83822.png)
+
+**样例 3**
+
+```
+16 2 27
+```
+
+```
+6107.2561185786
+```
+
+### 说明/提示
+
+$1\le l_{OA},\ l_{AB},\ l_{BC}\le 100$
+
+---
+
+## Solution
+### 1. 分析
+简单的求圆环面积问题。
+
+输入三根机械臂的长度 $a,b,c$，最长的半径显然就是它们的长度之和，也即 $a+b+c$，而最短的半径取决于三条长度是否能组成三角形。
+
+设 $a$ 为最长，$c$ 为最短，如果 $a\le b+c$，那么 $C$ 能够够到原点，所求的面积就是 $\pi (a+b+c)^2$。若 $a>b+c$，则最短的半径就是 $a-b-c$。
+
+汇总以上情况，需要输出的值就是 $\pi (a+b+c)^2-\pi(\max(a-b-c,0))^2$。
+
+### 2. 代码
+
+::::success[C++]
+
+```
+#include <cstdio>
+#include <algorithm>
+#include <cmath>
+using namespace std;
+const long double pi = 3.1415926535897932385l;
+long double l[3];
+int main()
+{
+	scanf("%Lf%Lf%Lf", &l[0], &l[1], &l[2]);
+	sort(l, l + 3);
+	printf("%.10Lf\n", l[0] + l[1] >= l[2] ? pi * powl(l[2]+l[1]+l[0], 2.0l) : pi * powl(l[2]+l[1]+l[0], 2.0l) - pi * powl(l[2] - l[1] - l[0], 2.0l));
+}
+```
+
+::::
+
+### 3. 拓展
+本题也可以推广到 $n$ 条机械臂的情况，解决方法也与之类似，关键点在于这些机械臂是否能构成一个 $n$ 边形。在上面的代码中增加 `cin>>n` 语句或者 `scanf("%d",&n)`，排序后判断最长的一个是否大于其他之和即可。

@@ -1,0 +1,213 @@
+---
+title: P15729 题解
+authors: [0xac3375]
+tags: [洛谷, 算法题解, Csharp] 
+---
+
+## P15729 [JAG 2024 Summer Camp #2] Add Add Add
+
+Link: [https://www.luogu.com.cn/problem/P15729](https://www.luogu.com.cn/problem/P15729)
+
+### 题目描述
+
+给定两个长度为 $N$ 的正整数序列 $(A_1, A_2, \ldots, A_N)$ 和 $(B_1, B_2, \ldots, B_N)$。对于 $k = 2, 3, \ldots, 2N$，计算 $\sum_{i+j \leq k} (A_i + B_j)$ 的值，即对所有满足 $i + j \leq k$ 且 $1 \leq i, j \leq N$ 的下标对 $(i, j)$ 求 $(A_i + B_j)$ 的和。
+
+### 输入格式
+
+输入以如下格式给出：
+
+$$
+\begin{aligned}
+&N \\
+&A_1 \ A_2 \ \ldots \ A_N \\
+&B_1 \ B_2 \ \ldots \ B_N
+\end{aligned}
+$$
+
+- $1 \leq N \leq 200,000$
+- $1 \leq A_i, B_i \leq 10^6$（$1 \leq i \leq N$）
+- 所有输入值均为整数。
+
+### 输出格式
+
+输出 $2N - 1$ 行。在第 $i$ 行（$1 \leq i \leq 2N - 1$）输出当 $k = i + 1$ 时的答案。
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+3
+1 1 1
+1 1 1
+```
+
+#### 输出 #1
+
+```
+2
+6
+12
+16
+18
+```
+
+### 输入输出样例 #2
+
+#### 输入 #2
+
+```
+5
+3 7 1 8 3
+7 10 5 3 4
+```
+
+#### 输出 #2
+
+```
+10
+37
+70
+114
+165
+206
+230
+248
+255
+```
+
+### 输入输出样例 #3
+
+#### 输入 #3
+
+```
+1
+3
+5
+```
+
+#### 输出 #3
+
+```
+8
+```
+
+---
+## Solution
+### 1. 题意
+
+给定两个长度为 $n$ 的正整数序列 $\{A_n\}$ 和 $\{B_n\}$。对于 $k = 2, 3, \ldots, 2n$，计算 $\sum_{i+j \leq k} (A_i + B_j)$ 的值。
+
+### 2. 分析
+
+不妨设函数
+
+$$
+f(k) = \sum_{i+j \leq k} (A_i + B_j)
+$$
+
+则很容易发现
+
+$$
+\begin{aligned}
+f(k+1) &= f(k) + \sum_{i+j = k+1} (A_i + B_j) \\&=
+f(k) + \sum_{i=1}^{k+1}(A_i+B_{k+1-i})
+\\&=
+f(k) + \sum_{i=1}^{k}A_i + \sum_{i=1}^{k}B_i
+\end{aligned}
+$$
+
+从上面的和式容易发现，$f(k+1)$ 等于 $f(k)$ 加上两个数组的前 $k$ 项和，而前缀和本身可以通过一边输入一边计算储存。如此一来：
+- 输入阶段 $O(n)$ 复杂度求出两个数组的前缀和（常数是 $2$）；
+- 然后继续 $O(n)$ 复杂度求出 $f(1),f(2) \cdots f(k)$ 并输出。
+
+总体的时间复杂度还是 $O(n)$。
+
+换句话说，$f(k)$ 就是前缀和的前缀和，整个求解过程可以理解为“半打表”。
+
+### 3. 代码
+
+```csharp
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+
+public class P15729
+{
+    const int maxn = 200010;
+    static long[] a = new long[maxn];
+    static long[] b = new long[maxn];
+
+    public static void Main(string[] args)
+    {
+        Scanner cin = new Scanner();
+        StreamWriter cout = new StreamWriter(Console.OpenStandardOutput()) { AutoFlush = false };
+
+        long n;
+
+        string nInput = cin.Next();
+        if (string.IsNullOrEmpty(nInput)) return;
+        n = long.Parse(nInput);
+
+        for (long i = 1; i <= n; i++)
+        {
+            string val = cin.Next();
+            if (val != null)
+            {
+                a[i] = long.Parse(val);
+                a[i] += a[i - 1];
+            }
+        }
+
+        for (long i = 1; i <= n; i++)
+        {
+            string val = cin.Next();
+            if (val != null)
+            {
+                b[i] = long.Parse(val);
+                b[i] += b[i - 1];
+            }
+        }
+
+        long sum = 0;
+
+        for (long k = 2; k <= 2 * n; k++)
+        {
+            long m = Math.Min(k - 1, n);
+            sum += a[m] - a[k - m - 1];
+            sum += b[m] - b[k - m - 1];
+            cout.Write(sum);
+            cout.Write("\n");
+        }
+
+        cout.Flush();
+        cout.Close();
+    }
+}
+
+public class Scanner
+{
+    private StreamReader reader;
+    private string[] tokens;
+    private int pointer;
+
+    public Scanner()
+    {
+        reader = new StreamReader(Console.OpenStandardInput());
+    }
+
+    public string Next()
+    {
+        while (tokens == null || pointer >= tokens.Length)
+        {
+            string line = reader.ReadLine();
+            if (line == null) return null;
+            tokens = line.Split(new[] { ' ', '\t', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries);
+            pointer = 0;
+        }
+        return tokens[pointer++];
+    }
+}
+```

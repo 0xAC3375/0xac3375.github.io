@@ -1,0 +1,167 @@
+---
+title: P12037 题解
+authors: [0xac3375]
+tags: [洛谷, 算法题解, 微积分, C++] 
+---
+
+## P12037 [USTCPC 2025] 数学分析
+
+Link: [https://www.luogu.com.cn/problem/P12037](https://www.luogu.com.cn/problem/P12037)
+
+### 题目背景
+
+> 数分还是很简单的。
+
+### 题目描述
+
+克露丝卡尔酱在中科大偶遇数学分析，拼尽全力无法战胜！请帮助她解决以下问题，帮助她不要挂科！
+
+请编写程序计算 $\displaystyle\int_{0}^1\frac{P(x)}{x^2+1}dx$
+
+其中，$P(x)$ 为输入给定的多项式。$P(x)=a_0+a_1x+a_2x^2+\cdots+a_nx^n$。
+
+### 输入格式
+
+输入第一行一个非负整数 $n$ $(0\le n\le 10^5)$ 表示多项式的次数。
+
+输入第二行有 $n+1$ 个**整数** $a_0,a_1,\dots,a_n$ $(-10^4\le a_i\le 10^4)$。
+
+### 输出格式
+
+输出一行，即为积分的值。
+
+特别地，你的答案被视为正确当且仅当绝对误差或相对误差不超过 $10^{-6}$。正式地说，令你的答案为 $x$，评测机的答案为 $y$。你的答案视为正确当且仅当 $\dfrac{|x-y|}{\max(1,|y|)}\le 10^{-6}$。
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+2
+5 2 1
+```
+
+#### 输出 #1
+
+```
+4.8347398341
+```
+
+### 输入输出样例 #2
+
+#### 输入 #2
+
+```
+0
+4
+```
+
+#### 输出 #2
+
+```
+3.1415926536
+```
+
+### 说明/提示
+
+$$
+\displaystyle\int_{0}^1\frac{x^2+2x+5}{x^2+1}dx=\pi+\ln2+1\approx 4.8347398341
+$$
+
+---
+
+## Solution
+
+### 1. 题意
+
+计算有理积分
+
+$$
+A = \int_0^1 \dfrac{a_0 + a_1x + a_2x^2+ \cdots +a_n x^n}{x^2+1} \text{d}x
+$$
+
+的值。
+
+### 2. 分析
+
+一个比较简单的微积分 + 递推问题。
+
+将这个积分拆开，则有
+
+$$
+A = \sum_{k = 0}^n a_k \int_0^1 \dfrac{x^k}{x^2+1} \text{d}x
+$$
+
+设
+
+$$
+I_k = \int_0^1 \dfrac{x^k}{x^2+1} \text{d}x
+$$
+
+首先，我们可以发现
+
+$$
+I_0 = \int_0^1 \dfrac{1}{x^2+1} \text{d}x = \Big[\arctan x \Big]_0^1 = \dfrac{\pi}{4}
+$$
+
+$$
+\begin{aligned}
+I_1 &= 
+\int_0^1 \dfrac{x}{x^2+1} \text{d}x =\dfrac{1}{2}  \int_0^1\dfrac{1}{x^2+1} \text{d}(x^2) \\
+&= \dfrac{1}{2} \Big[ \ln(x^2+1) \Big]_0^1 = \dfrac{1}{2} \ln 2
+\end{aligned}
+$$
+
+接着对于 $k \ge 2$，我们有
+
+$$
+\begin{aligned}
+I_k &= \int_0^1 \dfrac{x^k}{x^2+1} \text{d}x
+ = \int_0^1 \dfrac{x^{k-2} \cdot (x^2 + 1 - 1)}{x^2+1} \text{d}x \\
+ &= \int_0^1 \left( x^{k-2} - \dfrac{x^{k-2}}{x^2+1}\right)\text{d}x \\
+ &= \int_0^1 x^{k-2} \text{d}x - \int_0^1 \dfrac{x^{k-2}}{x^2+1}\text{d}x \\
+ &= \left[ \dfrac{x^{k-1}}{k-1}\right]_0^1 - I_{k-2} \\
+ &= \dfrac{1}{k-1} - I_{k-2}
+\end{aligned}
+$$
+
+因此我们得到了递推公式
+
+$$
+I_k = \dfrac{1}{k-1} - I_{k-2}
+$$
+
+利用 $I_0,I_1$ 的值以及这个递推公式一路往后递推求出每一项，乘以对应的 $a_k$ 累加即可。
+
+最后时间复杂度是 $O(n)$。
+
+### 3. 代码
+
+```cpp
+#include<iostream>
+#include<cmath>
+#include<numbers>
+#include<iomanip>
+
+using namespace std;
+
+int n; 
+long double ans = 0, I[3] = {numbers::pi / 4, log(2) / 2, 0}, a;
+
+int main()
+{
+	cin >> n;
+	for (int k = 0; k <= n; ++k) 
+	{
+		cin >> a;
+		if (k > 1)
+		{
+			I[k % 3] = 1. / (k - 1) - I[((k - 2) + 3) % 3];
+		}
+		ans += a * I[k % 3];
+	}
+	cout << fixed << setprecision(16) << ans;
+}
+
+```
+

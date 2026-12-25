@@ -1,0 +1,68 @@
+---
+title: Leetcode 12 题解
+author: [0x00ac3375]
+tags: [LeetCode题解, 算法题解, 模拟, Csharp]
+---
+
+## 【LeetCode】12. 整数转罗马数字
+
+Link: [https://leetcode.cn/problems/integer-to-roman/description/](https://leetcode.cn/problems/integer-to-roman/description/)
+
+七个不同的符号代表罗马数字，其中I、V、X、L、C、D、M 分别表示1、5、10、50、100、500、1000。
+
+罗马数字是通过添加从最高到最低的小数位值的转换而形成的。将小数位值转换为罗马数字有以下规则：
+
+- 如果该值不是以 4 或 9 开头，请选择可以从输入中减去的最大值的符号，将该符号附加到结果，减去其值，然后将其余部分转换为罗马数字。
+- 如果该值以 4 或 9 开头，使用 减法形式，表示从以下符号中减去一个符号，例如 4 是 5 (V) 减 1 (I): IV ，9 是 10 (X) 减 1 (I)：IX。仅使用以下减法形式：4 (IV)，9 (IX)，40 (XL)，90 (XC)，400 (CD) 和 900 (CM)。
+- 只有 10 的次方（I, X, C, M）最多可以连续附加 3 次以代表 10 的倍数。你不能多次附加 5 (V)，50 (L) 或 500 (D)。如果需要将符号附加4次，请使用 减法形式。
+给定一个整数，将其转换为罗马数字。
+
+---
+
+## Solution
+
+Link: [https://leetcode.cn/problems/integer-to-roman/solutions/3970107/leetcode-12-zheng-shu-zhuan-luo-ma-shu-z-784v](https://leetcode.cn/problems/integer-to-roman/solutions/3970107/leetcode-12-zheng-shu-zhuan-luo-ma-shu-z-784v)
+
+### 1. 题意
+
+整数转罗马数字字符串。
+
+数据范围 $1\le n \le 3999$。
+
+### 2. 分析
+
+放到算法比赛里的话算是非常典型的板题了。
+
+打上标签的话那就是 `#模拟` `#字符串`。
+
+题干给的提示非常明显：
+- $1000,500,100,50,10,5,1$ 是普通的符号表示；
+- $900,400,90,40,9,4$ 是需要用减法表示的特殊值。
+
+于是思路就和 C 语言入门题“分离十进制整数的每一位”类似，用辗转相减的办法，先分离所有的 $1000$，再从剩余的部分（一定小于或等于 $999$）分离出 $900$，如果不到 $900$，就继续分出 $500$，以此类推即可。
+
+打两个表把字符和对应的数值存起来就可以了，同时循环的次数也和输入规模无关，因此时间复杂度和空间复杂度皆为 $O(1)$。
+
+### 3. 代码
+
+```csharp
+public class Solution 
+{
+    public string IntToRoman(int num)
+    {
+        string[] romans = {"M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"};
+        int[] ints = {1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1};
+        string result = "";
+        for (int i = 0; i < ints.Length; i++)
+        {
+            while (num >= ints[i])
+            {
+                num -= ints[i];
+                result += romans[i];
+            }
+        }
+        return result;
+    }
+}
+
+```

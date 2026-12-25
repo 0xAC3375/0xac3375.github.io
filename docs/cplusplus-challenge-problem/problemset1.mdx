@@ -1,0 +1,107 @@
+---
+title: 题目合集 1
+author: [0x00ac3375]
+tags: [C++]
+---
+
+## 题目合集 #1：指针与内存分配
+
+### 思考题
+
+#### 1. 阅读下面的代码，回答问题
+
+```cpp
+void Func(char str[100])
+{
+	char* p = new char[100];
+}
+```
+
+在上面的代码中：
+
+- `sizeof(str)` = ?
+- `sizeof(p)` = ?
+- 为什么？
+
+#### 2. 阅读下面的代码，回答问题
+```cpp
+void GetMemory(char* p) 
+{
+	p = new char[100];
+}
+void Test() 
+{
+	char * str = NULL;
+	GetMemory(str);
+	strcpy(str, "hello world");
+	printf("%s", str);
+}
+```
+请问运行 `Test` 函数会有什么样的结果？为什么？
+
+#### 3. 阅读下面的代码，回答问题
+```cpp
+char * GetMemory()
+{
+	char p[] = "hello world";
+	return p;
+}
+void Test()
+{
+	char *str = GetMemory();
+	printf("%s", str);
+}
+```
+请问运行 `Test` 函数会有什么样的结果？为什么？
+
+#### 4. 阅读下面的代码，回答问题
+
+```cpp
+void GetMemory(char**p, int num)
+{
+	*p = new char[num];
+}
+void Test()
+{
+	char * str = NULL;
+	GetMemory(&str, 100);
+	strcpy(str, “hello world”);
+	printf(“%s”, str);
+}
+```
+请问运行 `Test` 函数会有什么样的结果？为什么？
+
+#### 5. 阅读下面的代码，回答问题
+
+```cpp
+void Test()
+{
+	char * str = new char[100];
+	strcpy(str, “hello”);
+	delete[] str;
+	if(str != NULL){
+		strcpy(str, “world”);
+		printf(“%s”, str);
+	}
+}
+```
+请问运行 `Test` 函数会有什么样的结果？为什么？
+
+### 编程题 #1：邮件地址管理
+
+Email address book includes two types of email address:
+
+- General address, include information:
+	- email address (unique); 
+	- name;
+	- phone number
+- Group address, include information:
+	- email address (unique);
+	- name;
+	- list of address (each address may be a general address or a group address).
+
+Write an Email address book management program with C/C++ language:
+- Give an email address, find its information. If given address is a group address, should list all the general addresses in this group.
+- Add/Remove one email address.
+- Read email address book from a source file.
+- Save email address book to a destination file.

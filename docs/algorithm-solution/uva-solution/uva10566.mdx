@@ -1,0 +1,126 @@
+---
+title: UVA10566 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, 模拟, C++]
+---
+
+## UVA10566 Crossed Ladders
+
+### 题目描述
+
+Link: [https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=17&page=show_problem&problem=1507](https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=17&page=show_problem&problem=1507)
+
+[PDF](https://uva.onlinejudge.org/external/105/p10566.pdf)
+
+![](./uva10566-1.png)
+
+### 输入格式
+
+![](./uva10566-2.png)
+
+### 输出格式
+
+![](./uva10566-3.png)
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+30 40 10
+12.619429 8.163332 3
+10 10 3
+10 10 1
+```
+
+#### 输出 #1
+
+```
+26.033
+7.000
+8.000
+9.798
+```
+---
+
+## Solution
+### 1. 大致题意
+
+- 两栋楼挨得比较近，两侧分别斜靠着长度为 $x$ 和 $y$ 的两个梯子，已知两个梯子交点到地面的垂直距离为 $c$，求两栋楼之间的距离 $t$。
+- 输入有多组数据。
+
+### 2. 分析
+解决本题需要一定的几何知识。
+
+设左边倚靠点到地面的高度为 $h_1$，右边为 $h_2$，要求的距离为 $t$，根据勾股定理有
+
+$$
+t^2+h_1^2=x^2
+$$
+
+$$
+t^2+h_2^2=y^2
+$$
+
+若过焦点作地面的垂线，根据相似三角形的几何性质，有几何关系
+
+$$
+\dfrac{1}{c}=\dfrac{1}{h_1}+\dfrac{1}{h_2}
+$$
+
+联立以上三个式子，可以得到
+
+$$
+\dfrac{c}{\sqrt{x^2-t^2}}+\dfrac{c}{\sqrt{y^2-t^2}}-1=0
+$$
+
+根据上式求出 $t$ 保留三位小数的值即可，其中 $t$ 的取值范围为 $[0,\min(x,y))$，这里是**左闭右开区间**。
+
+容易看出，在指定的范围内，函数
+
+$$
+f(t)=\dfrac{c}{\sqrt{x^2-t^2}}+\dfrac{c}{\sqrt{y^2-t^2}}-1
+$$
+
+是一个随着 $t$ 单调递增的函数，因此可以考虑使用二分求解。
+
+考虑到分母不能为零，因此初始时可以设左端值 $l=0$，右端值 $r=\min(x,y)-10^{-6}$。不断进行二分直到达到符合题意的精度即可。
+
+### 3. 代码
+```cpp
+#include<cstdio>
+#include<cstdlib>
+#include<cmath>
+double c,x,y,eps=1e-8;
+double Min(double a, double b)
+{
+	return a<b?a:b;
+}
+double f(double t)
+{
+	return 1.*c/sqrt(x*x-t*t)+1.*c/sqrt(y*y-t*t)-1.;
+}
+void kernel(void)
+{
+	if(scanf("%lf%lf%lf",&x,&y,&c)==EOF) exit(0);
+	double l=0.,r=Min(x,y)-1e-6,mid;
+	while(r-l>=eps)
+	{
+		mid=(l+r)/2.;
+		if(f(mid)<0) l=mid;
+		else r=mid;
+	}
+	printf("%.3lf\n",l);
+}
+int main()
+{
+	while(1) kernel();
+} 
+```
+
+### 4. 拓展
+通过上面的分析可知，本题可以转化为一个解方程问题并且这个方程对应的函数 $f(t)$ 是一个**可导函数**。因此理论上本题也可以使用牛顿法来求解。
+
+牛顿法通过迭代公式 $t_{n+1}=t_n-\dfrac{f(t_n)}{f'(t_n)}$ 不断递推求出满足精度要求的值，但是在本题中使用牛顿法会出现 Wrong Answer，原因和**函数的定义域**有关。
+
+牛顿法迭代需要用户自行定义一个初始值 $t_0$。不管将方程化成什么形式，表达式中总是会含有 $\sqrt{x^2-t^2}$ 和 $\sqrt{y^2-t^2}$。在 $t$ 接近 $\min(x,y)$ 的时候，函数 $f(t)$ 的值非常大。如果某一次迭代的结果落在了定义域外，下一次迭代就可能无法进行。就本题而言，如果**使用牛顿法，很可能需要针对不同的三元组 $(x,y,c)$ 选择不同的初始值**，这无疑是小题大做。

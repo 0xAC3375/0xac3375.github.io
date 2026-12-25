@@ -1,0 +1,76 @@
+---
+title: 题目合集 5
+author: [0x00ac3375]
+tags: [C++]
+---
+
+## 引用和拷贝构造
+
+### 第 1 题 
+
+完善字符串类。
+
+编写封装完善的 `MyString` 类并测试，要求有多个构造函数、完成深拷贝的拷贝构造函数和赋值运算符函数以及一些其他功能函数；练习掌握内联函数的使用。
+
+假设main函数所在的文件如下：
+
+```cpp
+#include <iostream>
+#include "MyString.h"
+using namespace std;
+int main()
+{
+    MyString str;
+    str.set_string("I love C++, ");
+    cout << "字符串长度：" << str.get_length() << "\t" << str.get_string() << endl;
+    str.append("yeah!");
+    cout << "字符串长度：" << str.get_length() << "\t" << str.get_string() << endl;
+    {
+        MyString str("I like C++ programming!");
+        MyString str2(str), str3 = str;
+    }
+    MyString str2;
+    cout << str.get_string() << endl;
+    str2 = str;
+    str2.append(str2);
+    cout << str2.get_string() << endl;
+    return 0;
+}
+```
+
+输出结果：
+```plain
+MyString类的默认构造函数被调用
+字符串长度：12  I love C++,
+字符串长度：17  I love C++, yeah!
+MyString类的有参构造函数被调用，当前字符串为：I like C++ programming!
+MyString类的复制构造函数被调用，当前字符串为：I like C++ programming!
+MyString类的复制构造函数被调用，当前字符串为：I like C++ programming!
+MyString类的析构函数被调用，当前字符串为：I like C++ programming!
+MyString类的析构函数被调用，当前字符串为：I like C++ programming!
+MyString类的析构函数被调用，当前字符串为：I like C++ programming!
+MyString类的默认构造函数被调用
+I love C++, yeah!
+MyString类的赋值运算符被调用，当前字符串为：I love C++, yeah!
+I love C++, yeah!I love C++, yeah!
+MyString类的析构函数被调用，当前字符串为：I love C++, yeah!I love C++, yeah!
+MyString类的析构函数被调用，当前字符串为：I love C++, yeah!
+```
+
+::::tip[提醒]
+
+除学习复制构造函数、赋值运算符、内联函数之外，请注意构造函数和析构函数的调用时机。
+
+::::
+
+### 第 2 题
+
+组合类：设计一个学生类，该类与MyString类构成组合类；重新设计学生列表类。
+
+对于学生（包含姓名、学号、成绩等），请完善封装学生类 `CStudent`（将之前使用的结构体 `STUDENT` 封装为该类），其中学生的姓名、专业要使用上题的 `MyString` 类的对象存储。
+
+完善封装学生列表类 `CStudentList` 保存数量不定的学生，并在这个类中实现增加学生、按学号删除、修改学生信息、显示学生信息的功能，显示学生信息的函数要有重载版本。
+
+为 `CStudentList` 类提供复制构造函数、赋值运算符函数。
+
+注意初始化列表的使用。

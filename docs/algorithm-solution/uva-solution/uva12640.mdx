@@ -1,0 +1,86 @@
+---
+title: UVA12640 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, python]
+---
+
+## UVA12640 Largest Sum Game
+
+### 题目描述
+
+Link: [https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=602&page=show_problem&problem=4388](https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=602&page=show_problem&problem=4388)
+
+[PDF](https://uva.onlinejudge.org/external/126/p12640.pdf)
+
+![](./uva12640-1.png)
+
+### 输入格式
+
+![](./uva12640-2.png)
+
+### 输出格式
+
+![](./uva12640-3.png)
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+1 2 3 4 5 6 7 8 9
+-1 -1 -1
+23 -1 -24 2 23
+1 -14 -4 14 -11 -7 6
+```
+
+#### 输出 #1
+
+```
+45
+0
+25
+14
+```
+
+---
+## Solution
+### 题目描述
+- 输入包含多组数据；
+
+- 每组数据会输入一个整数数列，求最大子段（子数列）和（请参考 [P1115](https://www.luogu.com.cn/problem/P1115)）。如果为负，输出 $0$（相当于空串的子段和）。
+
+### 分析
+设以第 $i$ 个数（下标从 $0$ 开始）为结尾的最大子段和为 $b_i$（对应代码中的 `AnswerList`），则可以列出状态转移方程
+
+$$
+b_0=0
+$$
+
+$$
+b_i=\max(a_i,\max(b_{i-1}+a_i,0))
+$$
+
+一边计算 $b_i$，一边更新答案即可。
+
+**需要说明的是：**
+
+1. 考虑到这里没有明确说明每一行是多少个数字，因此可以考虑使用 Python 的 `split` 将多个空格分隔的值转化为列表（代码中的 `numList`，相当于 C++ 的数组）。使用 C++ 的选手也可以用 `istringstream` 和 `getline` 来处理。
+
+2. Python 中需要用 `try-except` 捕获 `EOFError` 实现以 `EOF` 判定输入结束。
+
+### Python 代码
+```python
+while(1):
+    result=0
+    try:
+        numList=input().split()
+        AnswerList=[]
+        for i in range(len(numList)):
+            if(i==0):AnswerList.append(int(numList[i]))
+            else:AnswerList.append(max(int(numList[i]),AnswerList[i-1]+int(numList[i])))
+            result=max(result,AnswerList[i])
+        print(result)
+    except EOFError:break
+            
+
+```

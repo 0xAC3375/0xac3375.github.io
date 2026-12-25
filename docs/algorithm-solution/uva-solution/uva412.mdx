@@ -1,0 +1,103 @@
+---
+title: UVA412 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, 模拟, C++]
+---
+
+## UVA412 Pi
+
+### 题目描述
+
+Link: [https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=6&page=show_problem&problem=353](https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=6&page=show_problem&problem=353)
+
+[PDF](https://uva.onlinejudge.org/external/4/p412.pdf)
+
+![](./uva412-1.png)
+
+### 输入格式
+
+![](./uva412-2.png)
+
+### 输出格式
+
+![](./uva412-3.png)
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+5
+2
+3
+4
+5
+6
+2
+13
+39
+0
+```
+
+#### 输出 #1
+
+```
+3.162278
+No estimate for this data set.
+```
+
+---
+## Solution
+
+### 大致题意
+
+在自然数集中随机抽取两个数，这两个数互质的概率为 $\dfrac{6}{\pi^2}$。
+
+输入若干个由自然数构成的集合，试着根据集合中互质二元组的个数近似计算 $\pi$ 的值。
+
+### 分析
+本题属于典型的单测试点多组数据的问题，输入流程如下：
+1. 首先输入一个正整数 $N$ 表示数据集的数据个数；
+2. 此后输入 $N$ 个正整数表示这个数据集；
+3. 重复步骤 1~2 直到输入的 $N=0$ 表示输入结束。
+
+样例输入可能令人一头雾水。以 C 语言为例，输入的多个数据可以放在多行输入，也可以放在同一行以空格分隔（前提是不出现缓冲区溢出）。将样例输入 1 改写成下面的形式也许能够帮助大家理解题意。
+```
+5
+2 3 4 5 6
+2
+13 39
+0
+```
+本题中 $N$ 的范围不超过 $50$，因此可以直接用 $O(n^2)$ 的时间复杂度枚举每个二元组，统计互质二元组的数量即可。设互质二元组的数量为 $c$，由于二元组的总数为 $C_N^2=\dfrac{N(N-1)}{2}$，则有 $\dfrac{2c}{N(N-1)}=\dfrac{6}{\pi ^2}$，化简求出 $\pi=\sqrt{\dfrac{3N(N-1)}{c}}$，这就是要输出的值（其中 $c$ 不为 $0$）。
+
+需要说明的是，本题要求使用默认精度输出，应使用 `cout<<fixed<<setprecision(6)` 而非 `printf("%.6lf\n")`。
+
+### 代码
+```cpp
+#include<bits/stdc++.h>
+using namespace std;
+int n, data[52];
+//利用辗转相除法求出最大公约数, 如果为1表示互质
+//Visual studio 2022的algorithm没有现成的的gcd
+int gcd(int p, int q)
+{
+	return (p % q == 0) ? q : gcd(q, p % q);
+}
+//处理一组数据包含输入和计算, 全部包含在一个函数内
+void deal(void)
+{
+	int cnt = 0;//统计互质的二元组对数
+	scanf("%d", &n);
+	//输入n表示数据组数, n=0就结束
+	if (n == 0) exit(0);
+	for (int i = 1; i <= n; i += 1) scanf("%d", &data[i]);
+	for (int i = 2; i <= n; i += 1) for (int j = 1; j <= i - 1; j += 1) if (gcd(data[i], data[j]) == 1) cnt += 1;
+	if(cnt) cout<<fixed<<setprecision(6)<<sqrt(3.*n*(n-1.)/cnt)<<endl;
+	else printf("No estimate for this data set.\n");
+}
+int main()
+{
+	while (1) deal();
+}
+```

@@ -1,0 +1,8 @@
+{
+  "label": "Pygame 专题",
+  "position": 4,
+  "link": {
+    "type": "generated-index",
+    "description": "本专栏主要介绍基于 Pygame 实现的各类项目供学习。如无特别说明，网站内容采用 CC-BY 4.0，代码基于 MIT 协议。"
+  }
+}

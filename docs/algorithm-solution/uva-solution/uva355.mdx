@@ -1,0 +1,95 @@
+---
+title: UVA355 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, python, 进制]
+---
+
+## UVA355 The Bases Are Loaded
+
+### 题目描述
+
+Link: [https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=5&page=show_problem&problem=291](https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=5&page=show_problem&problem=291)
+
+[PDF](https://uva.onlinejudge.org/external/3/p355.pdf)
+
+![](./uva355-1.png)
+
+### 输入格式
+
+![](./uva355-2.png)
+
+### 输出格式
+
+![](./uva355-3.png)
+## Solution
+### 题意描述
+- 输入包含多组数据；
+
+- 输入文件的每一行会输入三个空格分隔的值 $b_1,b_2,v$；
+
+- 要求输出 $b_1$ 进制下的 $v$ 转化为 $b_2$ 进制的结果。如果 $v$ 不是合法的 $b_1$ 进制数，输出相应的提示。
+
+### 分析
+本题和 [UVA389](https://www.luogu.com.cn/problem/UVA389) 类似，属于典型的进制转化问题。容易想到的办法是先将 $b_1$ 进制转化为 $10$ 进制，然后转化为 $b_2$ 进制。
+
+#### 1. 转化为 $10$ 进制
+
+转化为十进制可以直接利用 Python 内置的 `int` 函数实现。对于不合法的情况，可以用 `try-except` 捕获异常来判断。
+
+下面是参考代码。这个函数的返回值是字符串按照指定进制转化为十进制的结果。若不合法会返回 $-1$。
+```python
+def str2dec(string,base):
+    try:return int(string,base)
+    except Exception:return -1
+```
+
+#### 2. $10$ 进制转 $b_2$ 进制
+
+$10$ 进制转 $b_2$ 进制的核心就是重复“模 $b_2$ 然后整除 $b_2$ 的流程”，将十进制数转化为一串 $0\sim b_2-1$ 的数字序列。由于 Python 中一般不推荐直接使用加号运算符连接字符串，这里我们可以选择使用“空字符串 + join”来连接这串序列。需要说明的是，如果**十进制结果为 $0$，列表的长度就为零。因此这里需要特判**。
+
+参考代码：
+```python
+while(t):
+    numlist.append(charset[t%base])
+    t//=base
+if(len(numlist)==0):return "0"
+else:return "".join(numlist)
+```
+
+#### 3. 输出
+按照样例的格式输出即可。需要说明的是，步骤 2 中$10$ 进制转 $b_2$ 进制过程中，低位位于列表的左端，高位位于列表的右端，因此输出时需要倒序输出。Python 中倒序输出字符串，只需要使用 `[::-1]` 即可。参考代码：
+
+```python
+if(decValue==-1):print("%s is an illegal base %d number"%(v,b1))
+else:print(v,"base",b1,"=",dec2str(decValue,b2)[::-1],"base",b2)
+```
+
+### 完整代码
+```python
+charset="0123456789ABCDEF"
+
+def str2dec(string,base):
+    try:return int(string,base)
+    except Exception:return -1
+
+def dec2str(value,base):
+    t=value
+    numlist=[]
+    while(t):
+        numlist.append(charset[t%base])
+        t//=base
+    if(len(numlist)==0):return "0"  #切勿忘记 特判！
+    else:return "".join(numlist) 
+
+while(1):
+    try:
+        b1,b2,v=input().split()
+        b1=int(b1)
+        b2=int(b2)
+        decValue=str2dec(v,b1)
+        
+        if(decValue==-1):print("%s is an illegal base %d number"%(v,b1))
+        else:print(v,"base",b1,"=",dec2str(decValue,b2)[::-1],"base",b2)
+    except EOFError:break
+
+```

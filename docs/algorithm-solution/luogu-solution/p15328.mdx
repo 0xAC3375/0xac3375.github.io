@@ -1,0 +1,308 @@
+---
+title: P15328 题解
+author: [0x00ac3375]
+tags: [洛谷, 算法题解, 模拟, C++, Csharp]
+---
+
+## P15328 [GCPC 2025] Around the Table
+Link: [https://www.luogu.com.cn/problem/P15328](https://www.luogu.com.cn/problem/P15328)
+### 题目描述
+
+艾米莉亚和她的兄弟亚历克斯与许多朋友在公园里相遇，一起打乒乓球。由于只有一张球桌，他们玩起了大家最喜欢的“轮转球”游戏。
+
+规则很简单：球桌左侧有 $\ell \geq 2$ 个孩子排队，右侧有 $r \geq 1$ 个孩子排队。左侧的第一个孩子开始发球。持球者将球击过网到对面，然后跑到对面队伍的末尾排队。如此重复，直到第一次失误。
+
+![](./p15328-1.png)
+
+图 A.1：第一个样例的可视化。在第 1 次和第 5 次击球，以及第 3 次和第 7 次击球时，我们观察到相同的配对。经过 8 次击球后，我们回到了初始状态，之后无法观察到任何新的配对。因此，总共会看到 6 种不同的配对。
+
+
+艾米莉亚、亚历克斯和他们的朋友们经常玩这个游戏，并且技术非常好，几乎可以永远打下去而不犯任何错误。过了一段时间，艾米莉亚注意到她从未与亚历克斯对阵过，也就是说他们从未同时站在对面队列的最前面。她想知道在这一轮游戏中是否会发生这种情况。出于好奇，她开始记录哪些配对已经互相交过手。
+
+经过 $10^{10^{100}}$ 次击球后，她一共会记录到多少种不同的配对？
+
+### 输入格式
+
+输入包含：
+- 一行两个整数 $\ell$ 和 $r$（$2 \leq \ell \leq 10^9$，$1 \leq r \leq 10^9$），分别表示球桌左侧和右侧的玩家人数。
+
+### 输出格式
+
+输出一个整数，表示艾米莉亚记录到的不同配对的数量。
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+2 2
+```
+
+#### 输出 #1
+
+```
+6
+```
+
+### 输入输出样例 #2
+
+#### 输入 #2
+
+```
+2 3
+```
+
+#### 输出 #2
+
+```
+10
+```
+
+### 输入输出样例 #3
+
+#### 输入 #3
+
+```
+3 2
+```
+
+#### 输出 #3
+
+```
+5
+```
+
+### 输入输出样例 #4
+
+#### 输入 #4
+
+```
+5 2
+```
+
+#### 输出 #4
+
+```
+14
+```
+
+### 说明/提示
+
+翻译由 DeepSeek 完成
+
+---
+## Solution
+### 1. 题意
+
+打乒乓球，两边各有一个队列。每击球一次，击球的玩家出队进入另一边的队尾。求经过足够多次击球后，两边的队员布局有多少不同可能。
+
+### 2. 分析
+
+这种题建议先用小数据集挂两个 `queue<int>` 和一个 `set<pair<int, int>>` 自己模拟一下。
+
+#### 怎么模拟
+
+##### C++
+```cpp
+#include <queue>
+#include <vector>
+#include <algorithm>
+#include <queue>
+#include <set>
+
+long long play(int left, int right)
+{
+    std::queue<int> lq, rq;
+    std::set<std::pair<int, int>> pairs;
+
+    // 将队员 id 入队
+    for (int i = 1; i <= left; i++)
+    {
+        lq.push(i);
+    }
+    for (int i = left + 1; i <= right + left; i++)
+    {
+        rq.push(i);
+    }
+
+    // 大模拟
+    while (1)
+    {
+        int lhead = lq.front(), rhead = rq.front();
+        // printf("%d %d\n", lhead, rhead);
+        if (pairs.find({lhead, rhead}) != pairs.end())
+        {
+            return pairs.size();
+        }
+        pairs.insert({std::min(lhead, rhead), std::max(lhead, rhead)});
+        lq.pop(), 
+        rq.push(lhead);
+        lhead = lq.front(), rhead = rq.front();
+        // printf("%d %d\n", lhead, rhead);
+        if (pairs.find({ lhead, rhead }) != pairs.end())
+        {
+            return pairs.size();
+        }
+        pairs.insert({ std::min(lhead, rhead), std::max(lhead, rhead) });
+        rq.pop();
+        lq.push(rhead);
+    }
+}
+
+int main()
+{
+    printf("i\\j ");
+    for (int i = 1; i <= 20; i++)
+    {
+        printf("%2d ", i);
+    }
+    printf("\n    --------------------------------------------------------- \n");
+    for (int i = 2; i <= 20; i++)
+    {
+        printf("%2d |", i);
+        for (int j = 1; j <= 20; j++)
+        {
+            printf("%2lld ", play(i, j));
+        }
+        printf("\n");
+    }
+}
+```
+
+##### C#
+
+```csharp
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+class Program
+{
+    static long Play(int left, int right)
+    {
+        Queue<int> lq = new Queue<int>();
+        Queue<int> rq = new Queue<int>();
+        HashSet<(int, int)> pairs = new HashSet<(int, int)>();
+
+        // 将队员 id 入队
+        for (int i = 1; i <= left; i++)
+        {
+            lq.Enqueue(i);
+        }
+        for (int i = left + 1; i <= right + left; i++)
+        {
+            rq.Enqueue(i);
+        }
+
+        // 大模拟
+        while (true)
+        {
+            int lhead = lq.Peek(), rhead = rq.Peek();
+            // Console.WriteLine($"{lhead} {rhead}");
+            if (pairs.Contains((Math.Min(lhead, rhead), Math.Max(lhead, rhead))))
+            {
+                return pairs.Count;
+            }
+            pairs.Add((Math.Min(lhead, rhead), Math.Max(lhead, rhead)));
+            lq.Dequeue();
+            rq.Enqueue(lhead);
+            
+            lhead = lq.Peek();
+            rhead = rq.Peek();
+            // Console.WriteLine($"{lhead} {rhead}");
+            if (pairs.Contains((Math.Min(lhead, rhead), Math.Max(lhead, rhead))))
+            {
+                return pairs.Count;
+            }
+            pairs.Add((Math.Min(lhead, rhead), Math.Max(lhead, rhead)));
+            rq.Dequeue();
+            lq.Enqueue(rhead);
+        }
+    }
+
+    static void Main()
+    {
+        Console.Write("i\\j ");
+        for (int i = 1; i <= 20; i++)
+        {
+            Console.Write($"{i,2} ");
+        }
+        Console.WriteLine();
+        Console.WriteLine("    --------------------------------------------------------- ");
+        for (int i = 2; i <= 20; i++)
+        {
+            Console.Write($"{i,2} |");
+            for (int j = 1; j <= 20; j++)
+            {
+                Console.Write($"{Play(i, j),2} ");
+            }
+            Console.WriteLine();
+        }
+    }
+}
+```
+
+
+#### 输出：
+
+```plain
+i\j  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20
+     --------------------------------------------------------
+ 2 | 3  6 10 12 14 16 18 20 22 24 26 28 30 32 34 36 38 40 42 44
+ 3 | 6  5  9 14 16 18 20 22 24 26 28 30 32 34 36 38 40 42 44 46
+ 4 |10  9  7 12 18 20 22 24 26 28 30 32 34 36 38 40 42 44 46 48
+ 5 |12 14 12  9 15 22 24 26 28 30 32 34 36 38 40 42 44 46 48 50
+ 6 |14 16 18 15 11 18 26 28 30 32 34 36 38 40 42 44 46 48 50 52
+ 7 |16 18 20 22 18 13 21 30 32 34 36 38 40 42 44 46 48 50 52 54
+ 8 |18 20 22 24 26 21 15 24 34 36 38 40 42 44 46 48 50 52 54 56
+ 9 |20 22 24 26 28 30 24 17 27 38 40 42 44 46 48 50 52 54 56 58
+10 |22 24 26 28 30 32 34 27 19 30 42 44 46 48 50 52 54 56 58 60
+11 |24 26 28 30 32 34 36 38 30 21 33 46 48 50 52 54 56 58 60 62
+12 |26 28 30 32 34 36 38 40 42 33 23 36 50 52 54 56 58 60 62 64
+13 |28 30 32 34 36 38 40 42 44 46 36 25 39 54 56 58 60 62 64 66
+14 |30 32 34 36 38 40 42 44 46 48 50 39 27 42 58 60 62 64 66 68
+15 |32 34 36 38 40 42 44 46 48 50 52 54 42 29 45 62 64 66 68 70
+16 |34 36 38 40 42 44 46 48 50 52 54 56 58 45 31 48 66 68 70 72
+17 |36 38 40 42 44 46 48 50 52 54 56 58 60 62 48 33 51 70 72 74
+18 |38 40 42 44 46 48 50 52 54 56 58 60 62 64 66 51 35 54 74 76
+19 |40 42 44 46 48 50 52 54 56 58 60 62 64 66 68 70 54 37 57 78
+20 |42 44 46 48 50 52 54 56 58 60 62 64 66 68 70 72 74 57 39 60
+```
+
+结论很明确，配对数只和左右两边人数的差值有关。
+
+相差 $1$ 时，总共能产生 $l+r$ 种配对；
+
+相差 $0$ 或 $2$ 时，总共产生 $\dfrac{3}{2}(l+r)$ 个配对；
+
+其他情况都是 $2(l+r)$。
+
+### 3. 代码
+
+```csharp
+using System;
+
+class P15328
+{
+    static void Main()
+    {
+        long l, r;
+        string[] inputs = Console.ReadLine().Split();
+        l = long.Parse(inputs[0]);
+        r = long.Parse(inputs[1]);
+
+        if (r == l - 1)
+        {
+            Console.WriteLine(l + r);
+        }
+        else if (r == l || r == l - 2)
+        {
+            Console.WriteLine(l + r + (l + r) / 2);
+        }
+        else
+        {
+            Console.WriteLine(2 * (l + r));
+        }
+    }
+}
+```

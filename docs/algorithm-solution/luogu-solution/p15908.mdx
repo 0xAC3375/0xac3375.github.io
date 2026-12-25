@@ -1,0 +1,305 @@
+---
+title: P15908 题解
+author: [0x00ac3375]
+tags: [洛谷, 算法题解, 期望, Csharp]
+---
+
+## P15908 [TOPC 2024] Disbursement on Quarantine Policy
+
+Link: [https://www.luogu.com.cn/problem/P15908](https://www.luogu.com.cn/problem/P15908)
+
+### 题目描述
+
+> 2019 新型冠状病毒（COVID-19）可通过飞沫和密切接触在人与人之间传播。在相对拥挤或密闭的空间（如飞机或火车）中，传播尤其容易且迅速。如果有人感染了 COVID-19，那么相邻座位的乘客将很容易被感染。
+
+有一列火车，共有 $n$ 排，每排有 $m$ 个座位。所有座位均有人乘坐。对于部分乘客，我们已知他们是否感染了 COVID-19；但对于其他乘客，我们不确定他们的感染状态，并假设每个人有 $\dfrac{1}{2}$ 的概率被感染，且相互独立。
+
+所有被感染的乘客需要隔离 $d_0$ 天。所有未感染但与任意感染者有边相邻的乘客，需要隔离 $d_1$ 天。所有未感染、不与任何感染者有边相邻、但与任意感染者有角相邻的乘客，需要隔离 $d_2$ 天。
+
+乘客在隔离期间需要住在酒店。根据规定，政府需要支付酒店费用。作为政府的会计，你需要评估乘客所需隔离的总天数的期望值，这表示政府在酒店费用上的预期总支出。
+
+例如，假设 $n = 4$，$m = 4$，$d_0 = 15$，$d_1 = 7$，$d_2 = 3$。第三行第三列的乘客被感染，我们不知道第一行第二列的乘客是否被感染。其余 14 名乘客未感染。
+
+如果第一行第二列的乘客被感染，则隔离总天数为 91：
+
+```
+7 15 7 0
+3 7 7 3
+0 7 15 7
+0 3 7 3
+```
+
+如果该乘客未被感染，则隔离总天数为 55：
+
+```
+0 0 0 0
+0 3 7 3
+0 7 15 7
+0 3 7 3
+```
+
+因此，隔离总天数的期望值为 $\dfrac{91+55}{2} = 73$。
+
+### 输入格式
+
+第一行包含五个整数 $n$、$m$、$d_0$、$d_1$ 和 $d_2$。接下来的 $n$ 行，每行包含 $m$ 个字符。第 $i$ 行的第 $j$ 个字符表示第 $i$ 排第 $j$ 个座位的乘客。每个字符为 `V`、`.` 或 `?` 之一。`V` 表示被感染的乘客，`.` 表示未被感染的乘客，`?` 表示有 $\dfrac{1}{2}$ 概率被感染的乘客。
+
+### 输出格式
+
+输出乘客所需隔离总天数的期望值，对 $10^9 + 7$ 取模。可以证明答案可以表示为有理数 $\dfrac{p}{q}$，其中 $q$ 不是 $10^9 + 7$ 的倍数。你需要输出 $p \times q^{-1}$ 对 $10^9 + 7$ 取模的结果，其中 $q^{-1}$ 表示 $q$ 在模 $10^9 + 7$ 意义下的乘法逆元。
+
+注意：若 $x \times q \equiv 1 \mod 10^9 + 7$，则 $x$ 是 $q$ 在模 $10^9 + 7$ 意义下的乘法逆元。
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+4 4 15 7 3
+.?..
+....
+..V.
+....
+```
+
+#### 输出 #1
+
+```
+73
+```
+
+### 输入输出样例 #2
+
+#### 输入 #2
+
+```
+2 2 1 1 1
+??
+??
+```
+
+#### 输出 #2
+
+```
+750000009
+```
+
+### 说明/提示
+
+- $1 \le n \le 100$
+- $1 \le m \le 100$
+- $0 \le d_2 \le d_1 \le d_0 \le 100$
+
+---
+
+## Solution
+### 1. 题意
+
+- 有一个描述人群感染状态的矩阵，分为阴性、可疑、阳性三种；
+- 每个人需要根据周围人的情况，开展隔离；
+- 求所有人总隔离天数的数学期望对 $10^9+7$ 求余的逆元。
+
+### 2. 分析
+
+别看这是一道蓝题，其实大框架相当的简单粗暴，直接暴力双重循环求所有人的隔离天数的数学期望，然后一边算一边求余，叠加就好（甚至都没用到什么特殊的数据结构！）。之所以可以这么做，原因无外乎以下 3 点：
+
+1. 期望的线性叠加性质；
+2. 数据范围很小，矩阵的长宽最大不过 $100\times 100$；
+3. 常数也很小，四个边四个角，区区 $8$ 而已。
+
+但是详细的分析过程就比较考验耐心了，包含比较复杂的分类讨论，这才是本题的大头！
+
+具体说来，对于任意一个乘客 $(i, j)$，其隔离天数取决于自身状态及周围邻居的状态：
+1. **若自身感染 (`V` 或 `?` 且实际感染)**：隔离 $d_0$ 天。
+2. **若自身未感染**：
+   - 若存在**边相邻**感染者：隔离 $d_1$ 天。
+   - 若不存在边相邻感染者，但存在**角相邻**感染者：隔离 $d_2$ 天。
+   - 否则：隔离 $0$ 天。
+
+尤其要注意上面的第 2 条里的三个要点是具有从高到低的**优先级关系的**！
+
+设 $p_{i,j}$ 为 $(i,j)$ 感染的概率（`V` 为 $1$，`.` 为 $0$，`?` 为 $\dfrac{1}{2}$）。
+
+对于当前乘客 $(i,j)$，定义：
+
+- $N_C = \{(i-1,j),(i,j-1),(i,j+1),(i+1,j)\}$ 表示与自己边相邻的乘客，说白了，就是上下左右四个位置，越界的话自动忽略；
+- $N_E = \{(i-1,j-1),(i+1,j-1),(i-1,j+1),(i+1,j+1)\}$ 表示与自己角相邻的乘客，也就是左上、左下、右上、右下四个区域；
+- $P_{E,i,j} = \prod_{(r,c)\in N_E} (1 - p_{r,c})$ 表示所有边相邻邻居均未感染的概率，利用乘法原理相乘求得；
+- $P_{C,i,j}=\prod_{(r,c)\in N_C} (1 - p_{r,c})$ 表示所有角相邻邻居均未感染的概率。
+
+如此一来则当前乘客**在未感染前提下**的期望天数为：
+
+$$
+E_{\text{uninfected},i,j} = d_1 \cdot (1 - P_{E,i,j}) + d_2 \cdot P_{E,i,j} \cdot (1 - P_{C,i,j})
+$$
+
+上面的公式同样体现了“有边相邻就不看角”的优先顺序。
+
+综上所述，当前乘客 $(i,j)$ 的总期望天数 $E_{i,j}$ 为：
+- 若为 `V`：$E_{i,j} = d_0$
+- 若为 `.`：$E_{i,j} = E_{\text{uninfected},i,j}$
+- 若为 `?`：$E_{i,j} = \dfrac{1}{2} d_0 + \dfrac{1}{2} E_{\text{uninfected},i,j}$
+
+最终答案即为 
+
+$$
+A = \boxed{\left(\sum_{i,j} E_{i,j} \right) \bmod{(10^9+7)}}
+$$
+
+特别地，$2$ 在模 $10^9+7$ 下的逆元是 $5\times 10^8+4$。
+
+代码的总体时间复杂度是 $O(n^2)$ 以及常数 $8$。
+
+### 3. 代码
+
+```csharp
+using System;
+using System.Collections.Generic;
+using System.IO;
+
+class P15908
+{
+    class Scanner
+    {
+        private string[] tokens;
+        private int pointer;
+        private TextReader reader;
+
+        public Scanner(TextReader reader)
+        {
+            this.reader = reader;
+        }
+
+        public string Next()
+        {
+            while (tokens == null || pointer >= tokens.Length)
+            {
+                string line = reader.ReadLine();
+                if (line == null) return null;
+                tokens = line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                pointer = 0;
+            }
+            return tokens[pointer++];
+        }
+
+        public bool HasNext()
+        {
+            while (tokens == null || pointer >= tokens.Length)
+            {
+                string line = reader.ReadLine();
+                if (line == null) return false;
+                tokens = line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                pointer = 0;
+            }
+            return true;
+        }
+
+        public int NextInt() => int.Parse(Next());
+        public long NextLong() => long.Parse(Next());
+    }
+
+    static void Main(string[] args)
+    {
+        Scanner sc = new Scanner(Console.In);
+
+        if (!sc.HasNext()) return;
+        
+        int n = sc.NextInt();
+        int m = sc.NextInt();
+        int d0 = sc.NextInt();
+        int d1 = sc.NextInt();
+        int d2 = sc.NextInt();
+
+        string[] grid = new string[n];
+        for (int i = 0; i < n; ++i)
+        {
+            grid[i] = sc.Next();
+        }
+
+        const int MOD = 1000000007;
+        const long INV2 = 500000004; 
+
+        // 预处理每个座位感染的概率
+        long[][] prob = new long[n][];
+        for (int i = 0; i < n; i++)
+        {
+            prob[i] = new long[m];
+        }
+
+        for (int i = 0; i < n; ++i)
+        {
+            for (int j = 0; j < m; ++j)
+            {
+                if (grid[i][j] == 'V') prob[i][j] = 1;
+                else if (grid[i][j] == '.') prob[i][j] = 0;
+                else prob[i][j] = INV2;
+            }
+        }
+
+        long ans = 0;
+        // 方向数组：边相邻 (上下左右) 、 角相邻 (左上左下右上右下)
+        int[] dx_e = { -1, 1, 0, 0 };
+        int[] dy_e = { 0, 0, -1, 1 };
+        int[] dx_c = { -1, -1, 1, 1 };
+        int[] dy_c = { -1, 1, -1, 1 };
+
+        for (int i = 0; i < n; ++i)
+        {
+            for (int j = 0; j < m; ++j)
+            {
+                if (grid[i][j] == 'V')
+                {
+                    ans = (ans + d0) % MOD;
+                    continue;
+                }
+
+                long pE = 1, pC = 1;
+                // 计算所有边邻居均未感染的概率
+                for (int k = 0; k < 4; ++k)
+                {
+                    int ni = i + dx_e[k], nj = j + dy_e[k];
+                    if (ni >= 0 && ni < n && nj >= 0 && nj < m)
+                    {
+                        pE = pE * ((1 - prob[ni][nj] + MOD) % MOD) % MOD;
+                    }
+                }
+                // 计算所有角邻居均未感染的概率
+                for (int k = 0; k < 4; ++k)
+                {
+                    int ni = i + dx_c[k], nj = j + dy_c[k];
+                    if (ni >= 0 && ni < n && nj >= 0 && nj < m)
+                    {
+                        pC = pC * ((1 - prob[ni][nj] + MOD) % MOD) % MOD;
+                    }
+                }
+
+                // 未感染情况下的期望天数
+                long term1 = (1 - pE + MOD) % MOD * d1 % MOD;
+                long term2 = pE * ((1 - pC + MOD) % MOD) % MOD * d2 % MOD;
+                long exp_uninf = (term1 + term2) % MOD;
+
+                if (grid[i][j] == '.')
+                {
+                    ans = (ans + exp_uninf) % MOD;
+                }
+                else // grid[i][j] == '?'
+                {
+                    long val = (exp_uninf + d0) % MOD;
+                    val = val * INV2 % MOD; 
+                    ans = (ans + val) % MOD;
+                }
+            }
+        }
+
+        Console.WriteLine(ans);
+    }
+}
+```
+
+**闲话**
+
+> 不用 C++ 却用 C# 面向过程写算法题，这么做到底是嫌 C++ 难还是嫌 C++ 太简单？
+> 
+> 或许这就是潮人吧？
+>
+> 但是，我爱啊。

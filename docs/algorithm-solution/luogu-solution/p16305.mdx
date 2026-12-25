@@ -1,0 +1,214 @@
+---
+title: P16305 题解
+authors: [0xac3375]
+tags: [洛谷, 算法题解, Java, Csharp] 
+---
+
+## P16305 [蓝桥杯 2026 省 Java C 组] 奇偶交换
+Link: [https://www.luogu.com.cn/problem/P16305](https://www.luogu.com.cn/problem/P16305)
+### 题目描述
+
+给定一个长度为 $N$ 的初始序列，序列中的每个数字均在 $\{0, 1, 2, 3\}$ 范围内。
+
+你可以对该序列进行任意次数的交换操作，每次操作的规则如下：在序列中选择两个相邻的数字，若这两个数字相加的结果为奇数，则可以交换它们的位置。
+
+现在，请你计算通过这些合法的交换操作，总共能得到多少种不同的数字序列？注意：两个序列被视为是不同的，当且仅当它们在至少一个位置上的数字不同。由于最终的结果可能非常大，请将其对 $998244353$ 取模后输出。
+
+### 输入格式
+
+第一行包含一个正整数 $N$，表示序列的长度。
+
+第二行包含 $N$ 个整数 $P_1, P_2, \dots, P_N$，代表初始的数字序列。每个数字均在 $\{0, 1, 2, 3\}$ 范围内。
+
+### 输出格式
+
+输出一行，包含一个整数，表示可能产生的不同序列的总数，结果对 $998244353$ 取模。
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+3
+0 1 2
+```
+
+#### 输出 #1
+
+```
+3
+```
+
+### 说明/提示
+
+#### 【评测用例规模与约定】
+
+对于 $20\%$ 的评测用例，$1 \le N \le 1000$；
+
+对于所有评测用例，$1 \le N \le 10^5$，所有输入的数字 $P_i \in \{0, 1, 2, 3\}$。
+
+---
+## Solution
+### 1. 题意
+
+给出一个仅有 $0,1,2,3$ 构成的序列，可以交换和为奇数的相邻两项，问最后可能得到的不同序列的数量。
+
+### 2. 分析
+
+根据奇偶性原理容易发现每次操作必须是一个奇数一个偶数互换。由于两个奇数或者两个偶数无法交换，这也就意味着，所有的偶数的**相对顺序不变**，所有的奇数**相对顺序也不变**（最极端的情况是所有的奇数在一边扎堆，所有偶数在另一边扎堆），因此**并不**需要考虑每个奇数或者偶数具体是多少。
+
+统计数组里的奇数个数为 $k$，则问题直接转化为“从 $n$ 个槽位选择 $k$ 个放置奇数的方法数”，答案是组合数
+
+$$
+\binom{n}{k} = \dfrac{n!}{k! \cdot(n-k)!}
+$$
+
+然后根据题意，预处理一下阶乘对 $998244353$ 求余的逆元即可。
+
+### 3. 代码
+
+#### Java
+```java
+import java.util.*;
+
+public class Main
+{
+    private static final int MOD = 998244353;
+    private static long[] fact, invFact;
+
+    public static void Initialize(int maxN) 
+    {
+        fact = new long[maxN + 1];
+        invFact = new long[maxN + 1];
+        fact[0] = 1;
+
+        for (int i = 1; i <= maxN; i++) 
+        {
+            fact[i] = fact[i - 1] * i % MOD;
+        }
+
+        invFact[maxN] = ModPow(fact[maxN], MOD - 2);
+
+        for (int i = maxN - 1; i >= 0; i--) 
+        {
+            invFact[i] = invFact[i + 1] * (i + 1) % MOD;
+        }
+    }
+
+    private static long ModPow(long a, long b) 
+    {
+        long result = 1;
+        a %= MOD;
+
+        while (b > 0) 
+        {
+            if ((b & 1) == 1) 
+            {
+                result = result * a % MOD;
+            }
+            a = a * a % MOD;
+            b >>= 1;
+        }
+        return result;
+    }
+
+    public static long Combination(int n, int k) 
+    {
+        if (k < 0 || k > n)
+        {
+            return 0;
+        }
+        return fact[n] * invFact[k] % MOD * invFact[n - k] % MOD;
+    }
+    
+    public static void main(String[] args) 
+    {
+        Initialize(100010);
+        Scanner scanner = new Scanner(System.in);
+        int n = Integer.parseInt(scanner.nextLine());
+        String[] line = scanner.nextLine().split(" ");
+        int k = 0;
+        for (String s : line) 
+        {
+            if (Integer.parseInt(s) % 2 != 0) 
+            {
+                k++;
+            }
+        }
+        System.out.println(Combination(n, k));
+        scanner.close();
+    }
+}
+```
+
+#### C#
+```csharp
+using System;
+using System.Linq;
+
+public class Combinatorial
+{
+    private const int MOD = 998244353;
+    private long[] fact, invFact; 
+    
+    public Combinatorial(int maxN = 100010)
+    {
+        fact = new long[maxN + 1];
+        invFact = new long[maxN + 1];
+        fact[0] = 1;
+        
+        for (int i = 1; i <= maxN; i++)
+        {
+            fact[i] = fact[i - 1] * i % MOD;
+        }
+        
+        invFact[maxN] = ModPow(fact[maxN], MOD - 2);
+
+        for (int i = maxN - 1; i >= 0; i--)
+        {
+            invFact[i] = invFact[i + 1] * (i + 1) % MOD;
+        }
+    }
+
+    private long ModPow(long a, long b)
+    {
+        long result = 1;
+        a %= MOD;
+        
+        while (b > 0)
+        {
+            if ((b & 1) == 1)
+            {
+                result = result * a % MOD;
+            }
+            a = a * a % MOD;
+            b >>= 1;
+        }
+        return result;
+    }
+    
+    public long Combination(int n, int k)
+    {
+        if (k < 0 || k > n) 
+        {
+            return 0;
+        }
+        return fact[n] * invFact[k] % MOD * invFact[n - k] % MOD;
+    }
+}
+
+class P16305
+{
+    public static void Main()
+    {
+        int n = Convert.ToInt32(Console.ReadLine());
+        var line = Console.ReadLine().Split();
+        int k = line.Count(_ => Convert.ToInt32(_) % 2 != 0);
+        var calc = new Combinatorial();
+        Console.WriteLine(calc.Combination(n, k));
+    }
+}
+```
+::::
+
+~~用过 C# 的自然就会明白 Java 有多难用。~~

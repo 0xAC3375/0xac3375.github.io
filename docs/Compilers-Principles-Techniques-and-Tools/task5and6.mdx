@@ -1,0 +1,747 @@
+---
+title: 专题 5~6
+authors: [0xac3375]
+tags: [Csharp, 编译原理] 
+---
+
+## 编译器后端及小型实验语言编译器实现
+### 1. 理论传授
+编译器后端的设计，编译器的设计，理解编译程序的整体概念，目标代码生成的基本概念和实现方法。
+
+### 2. 目标任务
+- 在专题6编译器前端实现的基础上，将所生成的中间代码翻译成某种目标机的汇编代码，实现编译器后端实现的任务；
+- 进一步实现程序的输入是源程序，输出是汇编语言目标代码小型实验语言编译器的任务，目标指令集不限于X86；
+- 特别地，生成目标代码的方法可手工编程实现，也可以查找生成工具完成。
+### 3. 设计要求
+- 编译器后端的输入为中间代码序列，输出为汇编代码序列；
+- 小型实验语言编译器的输入是字符串形式的源程序，输出是汇编语言目标程序；
+- 设计两个测试用例（尽可能完备），并给出程序执行结果。
+### 4. 任务分析 
+可通过资料查找的方式，研究和了解编译器后端的手工编程实现方式及借助生成工具的实现方式，拓展学习目前各大公司程序设计语言编译程序的实现方式，深入理解编译原理和编译程序总体结构，提高驾驭程序设计语言的能力，提高复杂问题求解能力，提高工程实践能力。
+
+---
+## 分析、设计与实现
+
+### 1.	实验要求
+现在有描述四则运算的文法
+$$ 
+\begin{align}
+G[S]: \\
+S&→V=E \\
+E&→E+T∣E-T∣T    \\
+T&→T*F∣T/F∣F \\
+F&→(E)∣i \\
+V&→i
+\end{align}
+$$
+
+要求根据该文法，实现下面的功能：
+-	生成四元式、逆波兰表达式；
+-	将四元式转化为某种目标平台的汇编代码（例如ARM汇编或者x86-64汇编）；
+-	（附加）尝试求出表达式的值。
+
+### 2.	分析
+#### 2.1 算符优先级
+对于上面这个四则运算的文法，若要转化为四元式和逆波兰式，首先要考虑的是运算符优先级问题。
+
+在这些常见的算符中，赋值运算符的优先级是最低的，其次是左右括号，然后是被称为一级运算的加减，此后是被称为二级运算的乘除和三级运算幂运算。
+
+#### 2.2	表达式解析
+当用户输入一个算术表达式时，表达式中操作数和操作符之间可能会不包含或者包含任意数量的空格，因此需要采用专题1的思路对齐进行解析，这个解析过程仍然是逐字符读取，读取到完整的一个部分时，将其加入列表。
+```csharp
+// extract (a.k.a. parse) items from expression
+public static List<string> ExtractItem(string expression)
+{
+    int current_pos = 0, len = expression.Length;
+    expression += "\0";
+    List<string> items = new();
+    while (current_pos < len)
+    {
+        string current = string.Empty;
+        if (char.IsWhiteSpace(expression[current_pos])) current_pos++;
+        else if (OperatorPriority.ContainsKey(expression[current_pos].ToString()))
+        {
+            current = expression[current_pos].ToString();
+            items.Add(current);
+            current_pos++;
+        }
+        else if (char.IsDigit(expression[current_pos]) || expression[current_pos] == '.')
+        {
+            while (char.IsDigit(expression[current_pos]) || expression[current_pos] == '.')
+            {
+                current += expression[current_pos];
+                current_pos++;
+            }
+            items.Add(current);
+        }
+        else if (char.IsLetter(expression[current_pos]))
+        {
+            while (char.IsLetter(expression[current_pos]) 
+|| char.IsDigit(expression[current_pos]) || expression[current_pos] == '_')
+            {
+                current += expression[current_pos];
+                current_pos++;
+            }
+            items.Add(current);
+        }
+    }
+```
+
+#### 2.3 后缀表达式
+中缀表达式转化为后缀表达式的核心步骤如下：
+1. 创建一个空的栈和一个空的输出队列；
+2. 扫描表达式，按照下面的规则进行操作：
+	- 如果是操作数，直接加入输出队列；
+	- 如果是左括号，就将左括号本身入栈；
+	- 如果是右括号，就重复将符号栈顶端的运算符弹出，直到遇到第一个左括号为止，然后这个被匹配的左括号弃置；
+	- 如果是运算符（这里包括赋值运算符、四则运算符和幂运算符），且该运算符的优先级不低于当前运算符的优先级，则将栈顶运算符弹出并加入输出队列，直到栈顶运算符的优先级低于当前运算符，或者栈为空。然后将当前运算符压入栈中。
+3. 扫描结束后，将栈中所有的运算符弹出并加入输出队列。
+
+例如，中缀表达式 `3 + 5 * (2 - 8)` 转换为后缀表达式就会得到 `3 5 2 8 - * +`。
+
+对于后缀表达式的计算，采取下面的步骤。
+1. 初始化：创建一个空栈。
+2. 从左到右扫描后缀表达式：
+	- 遇到一个操作数（数字或变量），直接压入栈中；
+	- 遇到一个运算符（如 +, -, *, /, ^），弹出栈顶的两个操作数，进行运算后，将结果压回栈中。
+3. 计算完成：扫描完成后，栈中只剩下一个元素，这个元素就是表达式的最终结果。
+
+按照上面的思路，即可编写生成后缀表达式的代码，根据后缀表达式的运算步骤，也就可以相应地构造存储中间结果的四元组，每个四元组由 `(运算符，操作数，操作数，临时结果)` 组成，与 ARM64 架构的汇编指令类似（在 ARM 汇编下，四则运算指令以及 `mov` 指令的临时结果位于四元组的第二个位置，而非第四个位置）。
+
+构造四元式的过程从先前已经构造的后缀表达式开始。
+
+```csharp
+// Convert infix expression to a sequence of Tuple<operator, arg1, arg2, temp>
+public static List<Tuple<string, string, string, string>> ToTuple(List<string> postfix)
+{
+    // stack stornig operands
+    Stack<string> operand_stack = new Stack<string>();
+    // use quadruples storing operations
+    List<Tuple<string, string, string, string>> quadruple_sequence = new ();
+    int temp_variable_index = 1;
+
+    foreach (string element in postfix)
+    {
+        // To judge whether the current element is a number or an operator
+        if (double.TryParse(element, out _) || char.IsLetter(element[0]) || element[0] == '_')
+        {
+            operand_stack.Push(element);
+        }
+        // The current element is an operator
+        else if (Task6_util.OperatorPriority.ContainsKey(element))
+        {
+            string op = element;
+            string arg2 = operand_stack.Pop();
+            string arg1 = operand_stack.Pop();
+            string result = $"t{temp_variable_index++}";
+            quadruple_sequence.Add(new(op, arg2, arg1, result));
+            operand_stack.Push(result);
+        }
+        else throw new InvalidOperationException($"{element} is not a valid operator or operand.");
+    }
+    return quadruple_sequence;
+}
+```
+
+#### 2.4 汇编语言约定
+相较于x86-64的汇编，ARM汇编从语法结构上与四元式更接近。因此我们生成ARM汇编语言。在这里，我们对文法和汇编指令做出以下约定：
+1. 文法中所有的i一律视为占用8字节的双精度浮点数，对于ARM汇编，统一使用d寄存器存储；对于浮点运算，使用 `fmov/fadd/fsub/fdiv/fmul` 之类执行移入和四则运算操作。对于附加的幂运算符，按照C语言的链接机制，需要调用 `pow` 函数，对应的汇编指令是现将底数和指数分别移入 `d0` 和 `d1`，然后执行 `bl pow`（branch with link，调用子程序）从而将幂运算的运算结果放入 `d0`。
+2. 对于赋值语句，如果左侧的变量名从未出现过，则从内存中新分配 8 字节的空间存储之，并使用一个字典容器存储变量名和内存地址的对应关系；
+3. 如果左侧的变量名出现过，则直接在寄存器中计算新值，然后从字典中查阅对应的内存地址，将新值移入；
+4. 如果赋值符号右侧出现了从未出现的变量名，则抛出异常。
+5. 若出现了数值字面常量，则全部视为立即数处理。
+
+按照上述第 2 条的表述，如果出现多个这样的赋值语句，则第一个赋值语句左侧的变量内存地址是 `sp + 8`，第二个出现的变量放置在内存的 `sp +16` 位置，以此类推。由于表达式中除了会出现数值字面常量以外还有变量名出现，而专题 2 中使用的 Flee 可以在`ExpressionContext`（表达式上下文）使用类似于 `Dictionary<string, object>` 的结构存储若干个变量名以及对应的值，因此在本实验中，这个模块重新派上用场。
+
+#### 2.5 代码实现
+按照ARM架构的汇编语法，将ARM语法与上述的四元式语法进行对应，即可将四元式转化为相应的汇编语法。
+
+需要注意的是，当一个变量被使用时，需要先将值移入寄存器，运算完毕后重新写入内存。
+
+```csharp
+// 定义一个结构体来表示四元式中的元素（操作符、操作数等），这里简单用元组表示
+public static List<string> ToARM64(List<Tuple<string, string, string, string>> quadruples)
+{
+    // 汇编代码序列
+    List<string> arm64Code = new List<string>();
+    // 用于模拟栈指针，这里简单用一个整数表示偏移量，实际更复杂场景需更准确处理
+    string stackPointer = "sp";
+    // 存放在数据段的常数数量
+    int constant_count = 0;
+    // 从四元式生成汇编代码
+    foreach (var quad in quadruples)
+    {
+        string op = quad.Item1;
+        string arg1 = quad.Item2;
+        string arg2 = quad.Item3;
+        string result = quad.Item4;
+
+        if (double.TryParse(arg1, out _) || long.TryParse(arg1, out _))
+        {
+            // 如果是字面常量，直接加载到寄存器（这里简单使用x0，实际可能需更多寄存器管理逻辑）
+            arm64Code.Add($"  ldr d0, #{arg1}");
+        }
+        else if (variableAddresses.ContainsKey(arg1))
+        {
+            // 如果是变量，从对应地址加载到寄存器
+            arm64Code.Add($"  ldr d0, [{stackPointer}, #{variableAddresses[arg1]}]");
+        }
+        else
+        {
+            // 新变量，分配地址并记录
+            variableAddresses.Add(arg1, addressOffset.ToString());
+            addressOffset += 8;
+            arm64Code.Add(
+$"  ldr d0, [{stackPointer}, #{variableAddresses[arg1]}] // The memory address of '{arg1}'");
+        }
+
+        if (double.TryParse(arg2, out _) || float.TryParse(arg2, out _))
+        {
+            // 同理处理第二个操作数
+            arm64Code.Add($"  ldr d1, #{arg2}");
+        }
+        else if (variableAddresses.ContainsKey(arg2))
+        {
+            arm64Code.Add($"  ldr d1, [{stackPointer}, #{variableAddresses[arg2]}]");
+        }
+        else
+        {
+            variableAddresses.Add(arg2, addressOffset.ToString());
+            addressOffset += 8;
+            arm64Code.Add(
+$"  ldr d1, [{stackPointer}, #{variableAddresses[arg2]}] // The memory address of '{arg2}'");
+        }
+
+        switch (op)
+        {
+            case "+":
+
+                arm64Code.Add("  fadd d0, d0, d1");
+                break;
+
+            case "-":
+                arm64Code.Add("  fsub d0, d0, d1");
+                break;
+            case "*":
+                arm64Code.Add("  fmul d0, d0, d1");
+                break;
+            case "/":
+                arm64Code.Add("  fdiv d0, d0, d1");
+                break;
+            case "=":
+                if (double.TryParse(arg1, out _))
+                {
+                    arm64Code.Add($"  fmov d0, #{arg1}");
+                    arm64Code.Add($"  str d0, [{stackPointer}, #{variableAddresses[arg2]}]");
+                }
+                else
+                {
+                    arm64Code.Add($"  ldr d0, [{stackPointer}, #{variableAddresses[arg1]}]");
+                    arm64Code.Add($"  str d0, [{stackPointer}, #{variableAddresses[arg2]}]");
+                }
+                goto Assignment_Finished;
+            case "^":
+                arm64Code.Add($"  bl pow // call `pow` function provided in cmath to calculate power.");
+                break;
+            default:
+                throw new ArgumentException($"Invalid operator `{op}`");
+        }
+
+        if (result != "")
+        {
+            if (!variableAddresses.ContainsKey(result))
+            {
+                variableAddresses.Add(result, addressOffset.ToString());
+                addressOffset += 8;
+            }
+            arm64Code.Add($"  str d0, [{stackPointer}, #{variableAddresses[result]}]");
+        }
+    }
+    Assignment_Finished:
+    code.Add($".pt{blocks}:");
+    blocks++;
+    code = code.Concat(arm64Code).ToList();
+    return arm64Code;
+}
+```
+
+### 3. 完整代码实现
+
+```csharp
+using System;
+using System.Data;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
+using Flee;
+using Flee.PublicTypes;
+
+namespace Task6
+{
+	class Task6_util
+	{
+        // operator priority
+        public static Dictionary<string, int> OperatorPriority = new() {
+            { "=", -1 },
+            { "(", 0 }, { ")", 0 },
+            { "+", 1 }, { "-", 1 },
+            { "*", 2 }, { "/", 2 },
+            { "^", 3 },
+        };
+
+		// extract (a.k.a. parse) items from expression
+        public static List<string> ExtractItem(string expression)
+        {
+            int current_pos = 0, len = expression.Length;
+            expression += "\0";
+            List<string> items = new();
+            while (current_pos < len)
+            {
+                string current = string.Empty;
+                if (char.IsWhiteSpace(expression[current_pos])) current_pos++;
+                else if (OperatorPriority.ContainsKey(expression[current_pos].ToString()))
+                {
+                    current = expression[current_pos].ToString();
+                    items.Add(current);
+                    current_pos++;
+                }
+                else if (char.IsDigit(expression[current_pos]) || expression[current_pos] == '.')
+                {
+                    while (char.IsDigit(expression[current_pos]) || expression[current_pos] == '.')
+                    {
+                        current += expression[current_pos];
+                        current_pos++;
+                    }
+                    items.Add(current);
+                }
+                else if (char.IsLetter(expression[current_pos]))
+                {
+                    while (char.IsLetter(expression[current_pos]) || char.IsDigit(expression[current_pos]) || expression[current_pos] == '_')
+                    {
+                        current += expression[current_pos];
+                        current_pos++;
+                    }
+                    items.Add(current);
+                }
+            }
+            return items;
+        }
+
+        private static bool LessPriority(string op1, string op2) => OperatorPriority[op1] < OperatorPriority[op2];
+
+        // Convert infix expression to postfix expression.
+        public static List<string> ToPostfix(List<string> infix)
+        {
+            // Operands stack and operators stack.
+            Stack<string> operands = new();
+            Stack<string> operators = new();
+            double numerical;
+
+            foreach (string c in infix)
+            {
+                // If it's a digit or a identifier, push it directly onto the operands stack.
+                if (double.TryParse(c, out numerical) || Regex.IsMatch(c, "[a-zA-Z]"))
+                {
+                    operands.Push(c);
+                    continue;
+                }
+                // If it's a left parenthesis, push it onto the operators stack.
+                else if (c == "(")
+                {
+                    operators.Push(c);
+                    continue;
+                }
+                // If it's a right parenthesis.
+                else if (c == ")")
+                {
+                    // Pop from the operators stack until a left parenthesis is encountered.
+                    while (operators.Count > 0 && operators.Peek() != "(")
+                    {
+                        operands.Push(operators.Pop());
+                    }
+                    // If the operators stack is not empty, pop the matching left parenthesis.
+                    if (operators.Count > 0) operators.Pop();
+                    continue;
+                }
+                // If it's a non-parenthesis operator.
+                if (operators.Count == 0 || operators.Peek() == "(" || !LessPriority(c, operators.Peek()))
+                {
+                    operators.Push(c);
+                }
+                else
+                {
+                    // While the operator's priority is less than or equal to the top of the operators stack.
+                    while (operators.Count > 0 && LessPriority(c, operators.Peek()))
+                    {
+                        operands.Push(operators.Pop());
+                    }
+                    // Push the current operator onto the operators stack.
+                    operators.Push(c);
+                }
+            }
+            // After processing the infix expression, pop all operators onto the operands stack.
+            while (operators.Count > 0)
+            {
+                operands.Push(operators.Pop());
+            }
+            // Retrieve the postfix expression from the operands stack.
+            List<string> postfix = new();
+            while (operands.Count > 0)
+            {
+                postfix.Insert(0, operands.Pop());
+            }
+            // Return the result.
+            return postfix;
+        }
+
+    }
+
+    // Calculate the numerical value of the expression.
+    class Task6_numerical
+    {
+        protected static ExpressionContext context = new();
+        public static object Numerical(string expression)
+        {
+            try
+            {
+                object val = context.CompileDynamic(expression.Contains('=') ? expression.Split('=')[1] : expression).Evaluate();
+                if (expression.Contains('='))
+                {
+                    // 若出现等号即为赋值语句，则将结果赋值给变量
+                    context.Variables[expression.Split('=')[0].Trim()] = val!;
+                }
+                // 返回计算结果
+                return val;
+            }
+            catch (Exception ex)
+            {
+                return "This expression cannot be calculated. The reason is as follows" + Environment.NewLine + ex.Message;
+            }
+
+        }
+    }
+
+    class Task6_ToQuadruple
+    {
+        // Convert infix expression to a sequence of Tuple<operator, arg1, arg2, temp>
+        public static List<Tuple<string, string, string, string>> ToTuple(List<string> postfix)
+        {
+            // stack stornig operands
+            Stack<string> operand_stack = new Stack<string>();
+            // use quadruples storing operations
+            List<Tuple<string, string, string, string>> quadruple_sequence = new List<Tuple<string, string, string, string>>();
+            int temp_variable_index = 1;
+
+            foreach (string element in postfix)
+            {
+                // To judge whether the current element is a number or an operator
+                if (double.TryParse(element, out _) || char.IsLetter(element[0]) || element[0] == '_')
+                {
+                    operand_stack.Push(element);
+                }
+                // The current element is an operator
+                else if (Task6_util.OperatorPriority.ContainsKey(element))
+                {
+                    string op = element;
+                    string arg2 = operand_stack.Pop();
+                    string arg1 = operand_stack.Pop();
+                    string result = $"t{temp_variable_index++}";
+                    quadruple_sequence.Add(new(op, arg2, arg1, result));
+                    operand_stack.Push(result);
+                }
+                else throw new InvalidOperationException($"{element} is not a valid operator or operand.");
+            }
+
+            return quadruple_sequence;
+        }
+    }
+
+    class Task6_ToARM
+    {
+        // 地址偏移量，为简明起见，所有的数据全部按照8字节对齐
+        static long addressOffset = 8;
+        // 存储变量地址，当发现从未出现的新的变量就会分配新的地址，否则调用先前分配过的地址
+        static Dictionary<string, string> variableAddresses = new Dictionary<string, string>();
+        // 对于多条语句，多次调用ToARM64会存下先前所有的汇编指令
+        private static List<string> code = new();
+        public static List<string> AccumulatedAssemblyCode { get => code; }
+        // 总代码块数
+        private static long blocks = 1;
+
+        // 实现类似于reinterpret_cast的功能将浮点按照字节转化为整数
+        private static long BitBasedDouble2Long(double target) => BitConverter.ToInt64(BitConverter.GetBytes(target));
+
+        // Convert to ARM64 assembly code
+
+        // 定义一个结构体来表示四元式中的元素（操作符、操作数等），这里简单用元组表示
+        public static List<string> ToARM64(List<Tuple<string, string, string, string>> quadruples)
+        {
+            // 汇编代码序列
+            List<string> arm64Code = new List<string>();
+            // 用于模拟栈指针，这里简单用一个整数表示偏移量，实际更复杂场景需更准确处理
+            string stackPointer = "sp";
+            // 从四元式生成汇编代码
+            foreach (var quad in quadruples)
+            {
+                string op = quad.Item1;
+                string arg1 = quad.Item2;
+                string arg2 = quad.Item3;
+                string result = quad.Item4;
+
+                if (double.TryParse(arg1, out _) || long.TryParse(arg1, out _))
+                {
+                    // 如果是字面常量，直接加载到寄存器（这里简单使用x0，实际可能需更多寄存器管理逻辑）
+                    arm64Code.Add($"  ldr d0, #{arg1}");
+                }
+                else if (variableAddresses.ContainsKey(arg1))
+                {
+                    // 如果是变量，从对应地址加载到寄存器
+                    arm64Code.Add($"  ldr d0, [{stackPointer}, #{variableAddresses[arg1]}]");
+                }
+                else
+                {
+                    // 新变量，分配地址并记录
+                    variableAddresses.Add(arg1, addressOffset.ToString());
+                    addressOffset += 8;
+                    arm64Code.Add($"  ldr d0, [{stackPointer}, #{variableAddresses[arg1]}] // The memory address of '{arg1}'");
+                }
+
+                if (double.TryParse(arg2, out _) || float.TryParse(arg2, out _))
+                {
+                    // 同理处理第二个操作数
+                    arm64Code.Add($"  ldr d1, #{arg2}");
+                }
+                else if (variableAddresses.ContainsKey(arg2))
+                {
+                    arm64Code.Add($"  ldr d1, [{stackPointer}, #{variableAddresses[arg2]}]");
+                }
+                else
+                {
+                    variableAddresses.Add(arg2, addressOffset.ToString());
+                    addressOffset += 8;
+                    arm64Code.Add($"  ldr d1, [{stackPointer}, #{variableAddresses[arg2]}] // The memory address of '{arg2}'");
+                }
+
+                switch (op)
+                {
+                    case "+":
+
+                        arm64Code.Add("  fadd d0, d0, d1");
+                        break;
+
+                    case "-":
+                        arm64Code.Add("  fsub d0, d0, d1");
+                        break;
+                    case "*":
+                        arm64Code.Add("  fmul d0, d0, d1");
+                        break;
+                    case "/":
+                        arm64Code.Add("  fdiv d0, d0, d1");
+                        break;
+                    case "=":
+                        if (double.TryParse(arg1, out _))
+                        {
+                            arm64Code.Add($"  fmov d0, #{arg1}");
+                            arm64Code.Add($"  str d0, [{stackPointer}, #{variableAddresses[arg2]}]");
+                        }
+                        else
+                        {
+                            arm64Code.Add($"  ldr d0, [{stackPointer}, #{variableAddresses[arg1]}]");
+                            arm64Code.Add($"  str d0, [{stackPointer}, #{variableAddresses[arg2]}]");
+                        }
+                        goto Assignment_Finished;
+                    case "^":
+                        arm64Code.Add($"  bl pow // call `pow` function provided in cmath to calculate power.");
+                        break;
+                    default:
+                        throw new ArgumentException($"Invalid operator `{op}`");
+                }
+
+                if (result != "")
+                {
+                    if (!variableAddresses.ContainsKey(result))
+                    {
+                        variableAddresses.Add(result, addressOffset.ToString());
+                        addressOffset += 8;
+                    }
+                    arm64Code.Add($"  str d0, [{stackPointer}, #{variableAddresses[result]}]");
+                }
+            }
+            Assignment_Finished:
+            code.Add($".pt{blocks}:");
+            blocks++;
+            code = code.Concat(arm64Code).ToList();
+            return arm64Code;
+        }
+
+        private static string GetOrAllocateRegister(string operand, Dictionary<string, string> registerMap)
+        {
+            if (registerMap.ContainsKey(operand))
+            {
+                return registerMap[operand];
+            }
+
+            if (float.TryParse(operand, out _))
+            {
+                registerMap[operand] = $"d{registerMap.Count % 32}";
+                return registerMap[operand];
+            }
+            else
+            {
+                registerMap[operand] = $"x{registerMap.Count % 32}";
+                return registerMap[operand];
+            }
+        }
+
+        private static string GetNextAvailableFloatingPointRegister(int index) => $"d{index % 32}";
+
+        private static string GetNextAvailableGeneralRegister(int index) => $"x{index % 32}";
+    }
+
+    class Task6_ToX86_64
+    {
+        // 转换四元式为x86汇编代码
+        public static List<string> ToX86Assembly(List<Tuple<string, string, string, string>> quadruples)
+        {
+            List<string> assemblyCode = new List<string>();
+            Dictionary<string, string> variableToMemory = new Dictionary<string, string>();
+            int stackOffset = 8; // 栈偏移量，从 8 开始（考虑到对齐）
+
+            // 遍历四元式并生成汇编代码
+            foreach (var quad in quadruples)
+            {
+                string op = quad.Item1;
+                string operand1 = quad.Item2;
+                string operand2 = quad.Item3;
+                string result = quad.Item4;
+
+                // 确保操作数和结果是双精度类型
+                if (!variableToMemory.ContainsKey(operand1)) variableToMemory[operand1] = $"qword [sp + {stackOffset}]";
+                if (!string.IsNullOrEmpty(operand2) && !variableToMemory.ContainsKey(operand2)) variableToMemory[operand2] = $"qword [sp + {stackOffset += 8}]";
+                variableToMemory[result] = $"qword [sp + {stackOffset += 8}]";
+
+                if (op == "*")
+                {
+                    // 乘法操作 (*)
+                    assemblyCode.Add($"  fld qword [{variableToMemory[operand1]}]"); // 加载 operand1
+                    assemblyCode.Add($"  fld qword [{variableToMemory[operand2]}]"); // 加载 operand2
+                    assemblyCode.Add($"  fmul st(0), st(1)");  // st(0) = st(0) * st(1)
+                    assemblyCode.Add($"  fstp qword [{variableToMemory[result]}]"); // 存储结果
+                }
+                else if (op == "+")
+                {
+                    // 加法操作 (+)
+                    assemblyCode.Add($"  fld qword [{variableToMemory[operand1]}]"); // 加载 operand1
+                    assemblyCode.Add($"  fld qword [{variableToMemory[operand2]}]"); // 加载 operand2
+                    assemblyCode.Add($"  fadd st(0), st(1)");  // st(0) = st(0) + st(1)
+                    assemblyCode.Add($"  fstp qword [{variableToMemory[result]}]"); // 存储结果
+                }
+                else if (op == "=")
+                {
+                    // 赋值操作 (=)
+                    assemblyCode.Add($"  fld qword [{variableToMemory[operand1]}]"); // 加载 operand1
+                    assemblyCode.Add($"  fstp qword [{variableToMemory[result]}]"); // 将其值存储到 result
+                }
+                else if (op == "^")
+                {
+                    // 幂操作 (^)
+                    // 假设 pow 函数在数学库中，传递参数
+                    assemblyCode.Add($"  fld qword [{variableToMemory[operand1]}]"); // 加载 operand1 (base)
+                    assemblyCode.Add($"  fld qword [{variableToMemory[operand2]}]"); // 加载 operand2 (exponent)
+                    assemblyCode.Add($"  fyl2x"); // st(0) = base^exponent, 这里使用 FPU 指令 `fyl2x`
+                    assemblyCode.Add($"  fstp qword [{variableToMemory[result]}]"); // 存储结果
+                }
+            }
+
+            return assemblyCode;
+        }
+
+        // 打印汇编代码
+        public static void PrintAssembly(List<string> assemblyCode)
+        {
+            foreach (var line in assemblyCode)
+            {
+                Console.WriteLine(line);
+            }
+        }
+    }
+
+    class Task6_main
+    {
+        public static void Main(string[] args)
+        {
+            // 输入表达式
+            List<string> statements = new() {
+                "a = 1 + 13 * 3.113",
+                "b = 0.0",
+                "x = 37.1695 * (213 - 10.0 / a) +   11.0 * 0.04 * 17* 2.75 + (14 * 11)",
+                "y = x - 1",
+                "z1 = y * y + x * x * x",
+                "a = a + z1 * 3",
+                "z2 = 4.1 ^ 4.4"
+            };
+            foreach (var statement in statements)
+            {
+                string numerical_expression = statement;// .Split('=')[1];
+                Console.Write($"Expression:\n  ");
+                Console.ForegroundColor = ConsoleColor.DarkYellow;
+                Console.WriteLine(numerical_expression);
+                Console.ResetColor();
+
+                var items = Task6_util.ToPostfix(Task6_util.ExtractItem(statement));
+                Console.Write("Postfix:\n  ");
+                Console.ForegroundColor = ConsoleColor.DarkYellow;
+                foreach (string item in items) Console.Write(item + " ");
+                Console.WriteLine();
+                Console.ResetColor();
+
+                Console.Write("Numerical result:\n  ");
+                Console.ForegroundColor = ConsoleColor.Magenta;
+                Console.WriteLine(Task6_numerical.Numerical(numerical_expression));
+                Console.ResetColor();
+
+                var quadruples = Task6_ToQuadruple.ToTuple(items);
+                Console.WriteLine("Quadruple sequence:");
+                Console.ForegroundColor = ConsoleColor.DarkRed;
+                foreach (var item in quadruples) Console.WriteLine($"  ({item.Item1}, {item.Item2}, {item.Item3}, {item.Item4})");
+                Console.ResetColor();
+
+                Console.WriteLine("ARM64 assembly:");
+                var arm64 = Task6_ToARM.ToARM64(quadruples);
+                Console.ForegroundColor = ConsoleColor.Green;
+                foreach (var line in arm64) Console.WriteLine(line);
+                Console.ResetColor();
+
+                Console.WriteLine("x86-64 assembly:");
+                Console.ForegroundColor= ConsoleColor.DarkCyan;
+                Task6_ToX86_64.PrintAssembly(Task6_ToX86_64.ToX86Assembly(quadruples));
+                Console.ResetColor();
+
+                Console.WriteLine();
+            }
+
+            Console.WriteLine($"All ARM64 Assembly code ({Task6_ToARM.AccumulatedAssemblyCode.Count} line(s) in total):");
+            Console.ForegroundColor = ConsoleColor.Cyan;
+            foreach (var line in Task6_ToARM.AccumulatedAssemblyCode) Console.WriteLine(line);
+            Console.ResetColor();
+        }
+    }
+}
+```
+
+### 4. 程序运行结果
+
+**结果 1**
+
+![](./task5and6-1.png)
+
+**结果 2**
+
+![](./task5and6-2.png)
+
+👆上面的运行结果中：
+-	Postfix是后缀表达式，用黄色显示；
+-	Numerical result 是这个表达式的数值运算结果，用粉红色显示；
+-	Quadruple sequence 是描述这个表达式的若干四元式，用红色显示；
+-	此后是 ARM64 架构和 x86-64 架构的汇编语言。很明显 ARM 汇编的语法（例如 `fmul/mov/fadd` 之类的指令）和 x86 相比更贴合四元式，而这也是 ARM 汇编的入手门槛低于 x86 的可能原因之一。
+

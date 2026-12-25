@@ -1,0 +1,129 @@
+---
+title: UVA11715 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, 模拟, C++]
+---
+
+## UVA11715 Car
+
+### 题目描述
+
+Link: [https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=117&page=show_problem&problem=2762](https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=117&page=show_problem&problem=2762)
+
+[PDF](https://uva.onlinejudge.org/external/117/p11715.pdf)
+
+![](./uva11715-1.png)
+
+### 输入格式
+
+![](./uva11715-2.png)
+
+### 输出格式
+
+![](./uva11715-3.png)
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+1 10 5 2.0
+1 5 10.0 2
+2 10 11 2
+3 5 1 6
+4 5.0 -1 6
+0
+```
+
+#### 输出 #1
+
+```
+Case 1: 15.000 -2.500
+Case 2: 15.000 2.500
+Case 3: 5.250 0.500
+Case 4: 6.083 1.083
+Case 5: 6.083 1.083
+```
+
+---
+## Solution
+### 大致题意
+- 运动学中有五个基本参量 - 加速度 $a$，时间 $t$，初速度 $u$，末速度 $v$，位移 $s$。
+- 每组数据先输入一个整数表示知道哪三个量，知三求二（匀变速直线运动）。
+- 单测试点多组数据（貌似 UVa 的题目都是这样）。
+
+### 分析
+解决此题需要一定的物理知识。对于匀变速直线运动，上述五个物理量之间存在下面的关系：
+$$s=ut+\dfrac{1}{2}at^2=\dfrac{1}{2}(u+v)t$$
+$$v=u+at$$
+$$v^2-u^2=2as$$
+
+根据上述等式关系即可实现“知三求二”，通过此题。
+
+**注意事项：**
+
+1. 注意输出格式（C 要**大写**！）和两个数的输出顺序；
+2. 保留三位小数输出。
+
+### 代码
+```cpp
+#pragma warning(disable:4996)
+#include<bits/stdc++.h>
+using namespace std;
+static double u, v, t, a, s;
+static int op;
+void kernel(void)
+{
+	static int cnt = 1;
+	cin >> op;
+	switch (op)
+	{
+		case 0:exit(0);
+		case 1:
+		{
+			cin >> u >> v >> t;
+			printf("Case %d: %.3lf %.3lf\n", cnt, (u + v) * t / 2.0, 1.0 * (v - u) / t);
+			break;
+		}
+		case 2:
+		{
+			cin >> u >> v >> a;
+			printf("Case %d: %.3lf %.3lf\n", cnt, (v * v - u * u) / (2.0 * a), 1.0 * (v - u) / a);
+			break;
+		}
+		case 3:
+		{
+			cin >> u >> a >> s;
+			printf("Case %d: %.3lf %.3lf\n", cnt, sqrt(u * u + 2.0 * a * s), 1.0 * (sqrt(u * u + 2.0 * a * s) - u) / a);
+			break;
+		}
+		case 4:
+		{
+			cin >> v >> a >> s; 
+			printf("Case %d: %.3lf %.3lf\n", cnt, sqrt(v * v - 2.0 * a * s), 1.0 * (v - sqrt(v * v - 2.0 * a * s)) / a);
+			break;
+		}
+	}
+	cnt += 1;
+}
+int main() { while (1) kernel(); }
+```
+### 拓展
+[UVA537 - Artificial Intelligence](https://www.luogu.com.cn/problem/UVA537) 也是一道物理背景的题目，不同的一点是已知量按照自然语言的方式给出。类似于 UVA537，感兴趣的选手可以尝试处理按照下述自然语言格式输入的内容（用 `EOF` 判定结束）并按照题目要求输出两个答案。
+
+**样例输入 Extra**
+```plain
+The car's initial speed is u=10.0m/s, after t=2s, its speed falls down to v=5.0m/s. The acceleration and distance is ?
+The car accelerates from u=5m/s to v=10m/s in t=2s. I want to know its acceleration and the distance it moved.
+A bus ran with a speed value u=10m/s and an acceleration a=2.0m/s^2. Now it has a speed v=11m/s, how long does it take? 
+I know u=5.0m/s, a=1.0m/s^2 and distance s=6m, how about t and v?
+v=5m/s, a=-1m/s^2, s=6m, t=?, u=?
+```
+**样例输出 Extra**
+```plain
+Case 1: 15.000 -2.500
+Case 2: 15.000 2.500
+Case 3: 5.250 0.500
+Case 4: 6.083 1.083
+Case 5: 6.083 1.083
+```

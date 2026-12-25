@@ -1,0 +1,102 @@
+---
+title: UVA12574 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, C++]
+---
+
+
+## UVA12574 VOID
+
+### 题目描述
+
+Link: [https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=441&page=show_problem&problem=4019](https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=441&page=show_problem&problem=4019)
+
+[PDF](https://uva.onlinejudge.org/external/125/p12574.pdf)
+
+![](./uva12574-1.png)
+
+### 输入格式
+
+![](./uva12574-2.png)
+
+### 输出格式
+
+![](./uva12574-3.png)
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+3
+3
+2 1 2
+3
+2 2 2
+3
+3 2 3
+```
+
+#### 输出 #1
+
+```
+12
+20
+39
+```
+## Solution
+### 题目描述
+有 $N$ 个名单（$N\le5,000$），第 $i$ 个名单包含 $w_i$ 个名字；
+
+现在要组成一个“姓名串”，要求：
+
+1. 需要从每个名单中选择 1 个名字（也可以不选），依次拼接（因此不涉及拼接顺序的问题）；
+
+2. 拼接得到的“姓名串”至少要包含 2 个名字。
+
+3. 求能够组成多少种不同的姓名串，答案对 $10^9+7$ 求余。
+
+### 分析
+
+本题属于较为基础的排列组合问题。由于第 $i$ 个名单包含 $w_i$ 个名字，在不考虑题目描述第 2 条限制条件的情况下：
+- 从第 $i$ 个名单中选择一个名字或不选择（可以理解为选择了空项），有 $w_i+1$ 中方案；
+
+- 从 $N$ 个名单进行选择的总方法数由乘法原理求得，方案数为 $(w_1+1)(w_2+1)\ldots(w_N+1)$，即 $\prod _ {i=1}^N (w_i+1)$；
+
+- 若考虑第 2 条的限制条件，则需要减去只有 1 个名字的情况。只有 1 个名字的情况就是从某一个名单选择了 1 个名字，其余的名单全部选择了空项，总共的方法数就是 $w_1+w_2+\ldots+w_N$，也即 $\sum_{i=1}^N w_i$；
+
+- 如果每一个名单都选择了空项，也是不合法的（1 种可能）；
+
+综上所述并结合题目描述的第 3 条，需要输出的答案 $A$ 就是
+
+$$
+A=\boxed{\Big(\prod _ {i=1}^N (w_i+1)-\sum_{i=1}^N w_i-1\Big)\bmod (10^9+7)}
+$$
+
+### 代码
+```cpp
+#include<cstdio>
+long long t, a[5020], n, result = 1;
+int main()
+{
+	scanf("%lld", &t);
+	while (t)
+	{
+		result = 1;
+		scanf("%lld", &n);
+		a[0] = 1;
+		for (int i = 1; i <= n; i += 1)
+		{
+			scanf("%lld", &a[i]);
+			result = (result * (a[i] + 1)) % 1000000007;
+		}
+		for (int i = 0; i <= n; i += 1)
+		{
+			if (result < 0) result += 1000000007;
+			result -= a[i];
+		}
+		printf("%lld\n", result);
+		t -= 1;
+	}
+}
+```

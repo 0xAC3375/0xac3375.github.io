@@ -1,0 +1,8 @@
+{
+  "label": "算法题解",
+  "position": 2,
+  "link": {
+    "type": "generated-index",
+    "description": "OJ 算法题目题解，可供参考。本系列文章中使用的题目题干和配图，其著作权属于 UVA、AtCoder、洛谷、LeetCode 等 OJ 平台，仅以介绍为目的引用。"
+  }
+}

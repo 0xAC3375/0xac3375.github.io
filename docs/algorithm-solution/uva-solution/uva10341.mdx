@@ -1,0 +1,101 @@
+---
+title: UVA10341 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, 二分法, C++]
+---
+
+## UVA10341 Solve It
+
+### 题目描述
+
+Link: [https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=15&page=show_problem&problem=1282](https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=15&page=show_problem&problem=1282)
+
+[PDF](https://uva.onlinejudge.org/external/103/p10341.pdf)
+
+![](./uva10341-1.png)
+
+### 输入格式
+
+![](./uva10341-2.png)
+
+### 输出格式
+
+![](./uva10341-3.png)
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+0 0 0 0 -2 1
+1 0 0 0 -1 2
+1 -1 1 -1 -1 1
+```
+
+#### 输出 #1
+
+```
+0.7071
+No solution
+0.7554
+```
+---
+## Solution
+### 1. 大致题意
+- 求方程 $p\exp(-x)+q\sin(x)+r\cos(x)+s\tan(x)+tx^2+u=0$ 在区间 $[0,1]$ 上的解，无解输出 $\texttt{No Solution}$。
+- 输入包含多组不同的 $(p,q,r,s,t,u)$，针对每一组数据求解该方程。
+
+### 2. 分析
+解决此类方程的通用方法有两种，一种是牛顿法，一种是二分法。
+
+设函数
+
+$$
+f(x)=p\exp(-x)+q\sin(x)+r\cos(x)+s\tan(x)+tx^2+u
+$$
+
+则导函数
+
+$$
+f'(x)=-p\exp(-x)+q\cos(x)-r\sin(x)+\dfrac{s}{\cos^2(x)}+2tx
+$$
+
+根据题意，由于 $p,r$ 为正，$q,s,t$ 为负，$x$ 的范围为 $[0,1]$，因此容易看出 $f'(x)\le0$ 在区间 $[0,1]$ 恒成立，也就是说 $f(x)$ 是区间 $[0,1]$ 的单调函数。
+
+在具有单调性（单调递减）的情况下：
+- 判断无解只需要看端点值，如果 $f(0)<0$ 或 $f(1)>0$ 即为无解。
+- 可以直接使用二分求解，使用 [Desmos](https://www.desmos.com/calculator?lang=zh-CN) 绘制得到的函数的图像如下。
+
+![](./uva10341-4.png)
+
+考虑到所求的函数在区间 $(-\infty,+\infty)$ **不连续**，存在间断点并且方程可能存在区间 $[0,1]$ 以外的解（参考下图）因此**不推荐使用牛顿法求解**。
+
+![](./uva10341-5.png)
+
+### 3. 代码
+```cpp
+#include<bits/stdc++.h>
+double p, q, r, s, t, u, eps = 1e-8, le, re;
+double f(double x)
+{
+	return p * exp(-x) + q * sin(x) + r * cos(x) + s * tan(x) + t * pow(x, 2.) + u;
+}
+void kernel(void)
+{
+	int i = 1;
+	if (scanf("%lf%lf%lf%lf%lf%lf", &p, &q, &r, &s, &t, &u) == EOF) exit(0);
+	if(f(1)>0 || f(0)<0) printf("No solution\n");
+	else
+	{
+		le=0.;
+		re=1.;
+		while(re-le>=eps) f((le+re)/2.)>=0. ? le=(le+re)/2. : re=(le+re)/2.;
+		printf("%.4lf\n",le);
+	}
+	return;
+}
+int main()
+{
+	while (1) kernel();
+}
+```

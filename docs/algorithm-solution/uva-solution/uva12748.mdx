@@ -1,0 +1,101 @@
+---
+title: UVA12748 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, 模拟, C++]
+---
+
+## UVA12748 Wifi Access
+
+### 题目描述
+
+Link: [https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=823&page=show_problem&problem=4601](https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=823&page=show_problem&problem=4601)
+
+[PDF](https://uva.onlinejudge.org/external/127/p12748.pdf)
+
+![](./uva12748-1.png)
+
+### 输入格式
+
+![](./uva12748-2.png)
+
+### 输出格式
+
+![](./uva12748-3.png)
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+1
+1 3
+0 0 2
+0 0
+0 2
+0 3
+```
+
+#### 输出 #1
+
+```
+Case 1:
+Yes
+Yes
+No
+```
+
+## Solution
+
+### 题意
+- 有 $n$ 个 Wifi 基站和 $y$ 台移动设备，已知每个每个基站的坐标位置 $(x,y)$ 和工作半径 $r$，判断这些移动设备能不能再他们所处的位置上接入 Wifi。
+- 只要设备在任何一个基站的工作半径内即可连接 Wifi。
+- 基站的数量不超过 $100$ 座，设备的数量不超过 $10$ 台。
+
+### 分析
+
+#### 1. 思路
+本题数据范围很小，输入基站的位置和工作半径后，输入每台设备的坐标。针对每台设备，可以直接“暴力遍历”，利用两点间距离公式 $d(A,B)=\sqrt{(x_A-x_B)^2+(y_A-y_B)^2}$ 依次判断其到某个每一个基站的距离是否小于其工作半径 $r$ 即可。
+
+#### 2. 注意事项
+- 一定要按照题目要求输出“case 多少”，切记！！！
+- 计算距离时，建议为可能的浮点误差提供容错空间（设定一个阈值比如 $10^{-5}$，不超过该值就认为两个浮点数相等）。
+
+### 代码
+```cpp
+#include<iostream>
+#include<cstdlib>
+#include<cmath>
+using namespace std;
+struct router { int x; int y; int r; };
+struct device { int x; int y; };
+int t, n, y, i, j, cases = 1; 
+
+static void solve()
+{
+	cin >> n >> y;
+	router rt[104];
+	device dv[14];
+	for (i = 0; i <= n - 1; i += 1) cin >> rt[i].x >> rt[i].y >> rt[i].r;
+	printf("Case %d:\n", cases);//一定不要忘记输出case多少
+	for (i = 0; i <= y - 1; i += 1)
+	{
+		bool flag = 0;
+		cin >> dv[i].x >> dv[i].y;
+		for (j = 0; j <= n - 1; j += 1) if (sqrt(pow(dv[i].x - rt[j].x, 2.) + pow(dv[i].y - rt[j].y, 2.)) <= 1e-5 + rt[j].r) { flag = 1; break; };//只要找到一个符合要求的基站就提前退出循环
+		printf(flag ? "Yes\n" : "No\n");
+	}
+	cases += 1;//
+	return;
+}
+
+int main()
+{
+	cin >> t;
+	while (t)
+	{
+		solve();
+		t -= 1;
+	}
+	return 0;
+}
+```

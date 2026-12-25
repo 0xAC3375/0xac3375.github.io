@@ -1,0 +1,36 @@
+---
+title: 如何用 C++ 画一个爱心 / 揭秘网红爱心代码
+authors: [0xac3375]
+tags: [C++] 
+---
+
+下面是一种在各种社交媒体上屡见不鲜的同款爱心代码 👇
+
+```cpp
+#include<stdio.h>
+#include<math.h>
+#include<windows.h>
+int main()
+{
+	double x, y, a;
+	for (y = 1.50; y > -1.50; y -= 0.10)
+	{
+		for (x = -1.50; x < 1.50; x += 0.05)
+		{
+			a = pow(x, 2) + pow(y, 2) - 1.00;
+			putchar(pow(a, 3) - pow(x, 2) * pow(y, 3) <= 0.00 ? 43 : 32);
+		}
+		system("color 0c");
+		putchar(10);
+	}
+	
+	system("pause");
+	return 0;
+}
+```
+
+大多数网友似乎对此都是停留在知其然不知其所以然的层面。
+
+其利用的是曲线 $(x^2+y^2-1)^3=x^2y^3$ 的数学特性，并进行离散化的结果。
+
+![在这里插入图片描述](./heart-2.png)

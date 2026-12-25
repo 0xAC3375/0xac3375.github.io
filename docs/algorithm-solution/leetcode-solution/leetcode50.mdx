@@ -1,0 +1,58 @@
+---
+title: Leetcode 50 题解
+author: [0x00ac3375]
+tags: [LeetCode题解, 算法题解, 快速幂, Csharp]
+---
+
+## 【LeetCode】50. $\text{pow}(x,n)$ 题解
+
+Link: [https://leetcode.cn/problems/powx-n/](https://leetcode.cn/problems/powx-n/)
+
+实现 `pow(x, n)` ，即计算 $x$ 的整数 $n$ 次幂函数（即 $x^n$）。
+
+其中 $x$ 是浮点数，$n$ 是可正可负的 $32$ 位有符号整数且保证 $x^n$ 有意义且绝对值不超过 $10^4$。
+
+---
+
+## Solution
+Link: [https://leetcode.cn/problems/powx-n/solutions/3970655/50-powx-n-ti-jie-by-optimistic-bellwju-zpag/](https://leetcode.cn/problems/powx-n/solutions/3970655/50-powx-n-ti-jie-by-optimistic-bellwju-zpag/)
+
+### 1. 题意
+
+计算幂函数 $x^n$。
+
+### 2. 分析
+
+核心思路是使用快速幂算法。
+
+每一次运算都把指数折半，底数变其平方，从而减少运算次数，将线性阶的时间复杂度降低到对数阶。
+
+指数为负数的话就把底数变为倒数，然后指数变为相反数即可。唯一需要注意的坑点是，有一组测试数据里的指数是 $-2147483648$，直接变相反数会溢出。解决方案也很简单，将函数签名那里，用 $64$ 位整数储存指数 $n$ 即可。
+
+### 3. 代码
+
+```csharp
+public class Solution
+{
+    public double MyPow(double x, long n) 
+    {
+        if (n < 0)
+        {
+            n = -n;
+            x = 1 / x;
+        }
+
+        double result = 1.0; 
+        while (n > 0)  
+        {
+            if ((n & 1) == 1) 
+            {
+                result *= x;  
+            }
+            x *= x; 
+            n >>= 1;
+        }
+        return result;
+    }
+}
+```

@@ -1,0 +1,141 @@
+---
+title: UVA10328 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, Java]
+---
+
+## UVA10328 Coin Toss
+
+### 题目描述
+
+Link: [https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=15&page=show_problem&problem=1269](https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=15&page=show_problem&problem=1269)
+
+[PDF](https://uva.onlinejudge.org/external/103/p10328.pdf)
+
+![](./uva10328-1.png)
+
+### 输入格式
+
+![](./uva10328-2.png)
+
+### 输出格式
+
+![](./uva10328-3.png)
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+4 1
+4 2
+4 3
+4 4
+6 2
+```
+
+#### 输出 #1
+
+```
+15
+8
+3
+1
+43
+```
+
+### 1. 题意
+连续抛掷 $n$ 次质地均匀的硬币，求出现连续 $k$ 次正面朝上（连续超过 $k$ 次的正面朝上也算在内）有多少种情况。
+
+### 2. 分析
+本题的数据范围很小，但是结果的值可能很大，考虑直接使用 $O(n^3)$ 的复杂度进行暴力 dp，利用 Java 的 BigInteger 来存储数值。
+
+设 $f[i][j][k]$ 表示已经抛掷了 $i$ 次，当前的正面朝上的 combo 的长度为 $j$ 次正面，最长的正面朝上的 combo 的长度为 $k$，则在抛掷下一次硬币时：
+- 如果这一次还是正面，则最长的 combo 变为 $j+1$。已经抛掷的次数为 $i+1$。如果 $j+1>k$，则更新最长的 combo 长度；
+- 如果这一次是反面，则最长的 combo 长度仍然是 $k$，但是当前的 combo 要清零。
+由此可以得到转移方程
+
+$$
+f[i+1,j+1,\max(i+1,k)]\leftarrow f[i+1,j+1,\max (i+1,k)]+ f[i][j][k]
+$$
+
+$$
+f[i+1][0][k] \leftarrow f[i+1][0][k] + f[i][j][k]
+$$
+
+预处理一次性求出所有可能情况的种数（相当于打表）后，针对每一组输出，对表中满足情况的数进行求和输出答案即可。
+
+### 3. 代码
+
+```java
+import java.util.*;
+import java.math.*;
+public class Main {
+
+    static int n, k;
+    static BigInteger[][][] result = new BigInteger[110][110][110];
+    public static void main(String[] args) {
+        Scanner cin = new Scanner(System.in);
+        for(int i=0;i<=109;i+=1) for(int j=0;j<=109;j+=1) for(int k=0;k<=109;k+=1) result[i][j][k]=new BigInteger("0");
+        result[0][0][0] = new BigInteger("1");
+        for (int i = 0; i < 100; i += 1)
+            for (int j = 0; j <= i; j += 1)
+                for (int k = 0; k <= i; k += 1) {
+                    result[i + 1][j + 1][Math.max(k, j + 1)] = result[i + 1][j + 1][Math.max(k, j + 1)].add(result[i][j][k]);
+                    result[i + 1][0][k] = result[i + 1][0][k].add(result[i][j][k]);
+                }
+        while (cin.hasNext()) {
+            BigInteger answer = new BigInteger("0");
+            n = cin.nextInt();
+            k = cin.nextInt();
+            for (int i = 0; i <= n; i += 1) for (int j = k; j <= n; j += 1) answer = answer.add(result[n][i][j]);
+            System.out.println(answer);
+
+        }
+    }
+}
+```
+
+### 4. Trivia
+1. 本题中“掷出正面 combo 增加 1，掷出反面 combo 清零，保留目前最长的 combo 长度”这个机制和很多的音乐游戏和跳舞机游戏的机制非常类似；
+2. C# 作为和 Java 高度相似的语言，也可以直接使用 BigInteger 类且内部重载了四则运算符和 Max 等函数。而 Java 执行大整数运算时只能使用成员方法（且不能直接用整数字面常量进行赋值），因此前者能在一定程度上增强代码的可读性。
+
+```csharp
+using System;
+using System.Numerics;
+using static System.Convert;
+using static System.Console;
+using static System.Numerics.BigInteger;
+public class MainClass 
+{
+    static int n, k;
+    static BigInteger[,,] result = new BigInteger[110,110,110];
+    public static void Main(string[] args)
+    {
+        result[0,0,0] = 1;
+        for (int i = 0; i < 100; i += 1) for (int j = 0; j <= i; j += 1) for (int k = 0; k <= i; k += 1)
+        {
+            result[i + 1, j + 1, (int)Max(k, j + 1)] += result[i, j, k];
+            result[i + 1,0,k] += result[i,j,k];
+        }
+        while (true)
+        {
+            try
+            {
+                BigInteger answer = 0;
+                string[] arg_lst = ReadLine().Split();
+                n = ToInt32(arg_lst[0]);
+                k = ToInt32(arg_lst[1]);
+                for (int i = 0; i <= n; i+=1) for (int j = k; j <= n; j+=1) answer += result[n,i,j];
+                WriteLine(answer);
+            }
+            catch(Exception)
+            {
+                return;
+            }
+        }   
+    }
+}
+```
+3. 接第 2 条，只可惜 Uva 不能使用 C#。
+4. 抛硬币属于概率论中最为典型的概率模型之一，若设 $P(n,k)$ 表示出现题中所求情况的概率，则将题目的情况数除以 $2^n$ 即为概率的值。

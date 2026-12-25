@@ -1,0 +1,99 @@
+---
+title: UVA10409 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, 模拟, C++]
+---
+
+## UVA10409 Die Game
+
+### 题目描述
+
+Link: [https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=16&page=show_problem&problem=1350](https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=16&page=show_problem&problem=1350)
+
+[PDF](https://uva.onlinejudge.org/external/104/p10409.pdf)
+
+![](./uva10409-1.png)
+
+### 输入格式
+
+![](./uva10409-2.png)
+
+### 输出格式
+
+![](./uva10409-3.png)
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+1
+north
+3
+north
+east
+south
+0
+```
+
+#### 输出 #1
+
+```
+5
+1
+```
+---
+
+## Solution
+### 题意
+- 有一个正六面体的骰子，相对的两个面的数字和为 $7$。
+- 开始时上面是 $1$，下面是 $6$，北面是 $2$，南面是 $5$，东面是 $4$，西面是 $3$。
+- 输入若干条指令，`north`，`south`，`west`，`east`，分别表示将骰子向北、南、西、东滚动一次。
+- 本题单测试点有多组数据，对于每一组数据，输入一个整数 $n$ 表示操作次数，输出 $n$ 次操作后上面的数字。
+
+### 分析
+本题属于典型的模拟问题。
+
+相信大家在接触 `algorithm` 头文件的函数 `std::swap` 函数前都有被介绍过一种交换传值的方法：
+```cpp
+int a,b,temp;
+scanf("%d%d",&a,&b);
+...
+temp=a;
+a=b;
+b=temp;
+
+```
+类似的，骰子发生一次滚动，滚动方向上的四个面的点数会错位一次，利用类似的方法实现 $4$ 个值的错位赋值即可。
+
+如果对这个过程有些疑惑，也可以用一颗现成的六面体骰子进行“物理模拟”。
+
+### 代码
+```cpp
+#include<iostream>
+#include<string>
+using namespace std;
+int n; 
+void dice(int op)
+{
+	int north=2,west=3,east=4,south=5,top=1,bottom=6,temp;
+	string t;
+	for(int i=1;i<=op;i+=1)
+	{
+		cin>>t;
+		if(t=="east"){temp=top;top=west;west=bottom;bottom=east;east=temp;}
+		if(t=="west"){temp=top;top=east;east=bottom;bottom=west;west=temp;}
+		if(t=="north"){temp=top;top=south;south=bottom;bottom=north;north=temp;}
+		if(t=="south"){temp=top;top=north;north=bottom;bottom=south;south=temp;}
+	}
+	printf("%d\n",top);
+}
+int main()
+{
+	while(1)
+	{
+		scanf("%d",&n);
+		n ? dice(n) : exit(0);
+	}
+}
+```

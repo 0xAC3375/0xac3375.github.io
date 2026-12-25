@@ -1,0 +1,84 @@
+---
+title: UVA10464 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, python]
+---
+
+## UVA10464 Big Big Real Numbers
+
+### 题目描述
+
+Link: [https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=16&page=show_problem&problem=1405](https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=16&page=show_problem&problem=1405)
+
+[PDF](https://uva.onlinejudge.org/external/104/p10464.pdf)
+
+![](./uva10464-1.png)
+
+### 输入格式
+
+![](./uva10464-2.png)
+
+### 输出格式
+
+![](./uva10464-3.png)
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+8
+1111.332 1123.1112
+.223 9.8963
+0.002331 .0012
+1111.20000 1.0000
+004112.000 21.00
+.123 .001
+3.333 -1.111
+-1.111 3.333
+```
+
+#### 输出 #1
+
+```
+2234.4432
+10.1193
+0.003531
+1112.2
+4133.0
+0.124
+2.222
+2.222
+```
+
+---
+## Solution
+### 1. 题意
+- 多组数据，每组数据中计算两个高精度小数的和；
+- 两个小数的小数点左右最多有 1000 位有效数字。
+
+### 2. 分析
+
+此种涉及到小数的高精度问题可以使用 Python 的 decimal 模块解决。
+
+由于题目保证不会出现不合法的输入，因此将每行输入的两个小数利用 Decimal 的构造函数转化为大浮点数类型，然后直接相加运算求出结果即可。
+
+**需要注意的是：**
+
+1. Python 的 Decimal 模块计算时默认保持 28 位的数值精度（顺便说一下，C# 内置的 decimal 类型也是 28 位精度，一般用于财务计算），由于小数点前后最多有 1000 位，因此需要将 `getcontext().prec` 设置为 2000 以上的值以保证足够的精度；
+
+2. 利用 Decimal 模块的 `normalize()` 成员函数可以让小数按照普通的格式而非科学计数法格式输出。需要说明的是，使用 `normalize()` 时如果计算结果为整数，是不会输出小数点的，因此出现此种情况需要人为加上一个 `.0`。
+
+### 3. 代码
+```python
+from decimal import *
+getcontext().prec = 2400 # 2400位数值精度
+t = int(input())
+for i in range(t):
+    p,q = input().split()
+    p = Decimal(p)
+    q = Decimal(q)
+    result = str((p+q).normalize())
+    print(result if ('.' in result) else result + ".0") # 特判
+    
+```

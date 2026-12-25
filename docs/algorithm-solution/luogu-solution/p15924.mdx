@@ -1,0 +1,149 @@
+---
+title: P15924 题解
+authors: [0xac3375]
+tags: [洛谷, 算法题解, C++] 
+---
+
+## P15924 [TOPC 2023] Heap Structure
+Link: [https://www.luogu.com.cn/problem/P15924](https://www.luogu.com.cn/problem/P15924)
+### 题目描述
+
+最小二叉堆，通常简称为“最小堆”，是计算机科学中一种基于二叉树的特殊数据结构。它是一种具有以下两个主要性质的二叉树：
+
+1. **堆性质**：在最小堆中，对于任意给定节点，该节点的值小于或等于其子节点的值。这意味着堆中的最小值始终位于根节点。换句话说，堆中最小的元素位于顶部。
+2. **二叉树结构**：最小堆通常是一棵完全二叉树，这意味着除了最后一层可能不满外，树的所有层都被完全填满，且最后一层的节点从左到右依次填充。这种结构性质使得最小堆可以通过数组高效实现。
+
+最小堆常用于实现优先队列，这是一种维护具有关联优先级的元素集合的数据结构。通过将最小元素保持在根节点，最小堆可以在对数时间内快速获取并移除优先级最高（值最小）的元素。然而，从最小堆中移除任何其他元素可能需要线性时间。
+
+汉克最近学习了最小堆。他想知道在一个有 $n$ 个节点的最小堆中，有多少个节点可以存放第 $k$ 小的元素。请编写一个程序来帮助他。
+
+### 输入格式
+
+输入包含两个空格分隔的正整数 $n$ 和 $k$。
+
+### 输出格式
+
+输出在 $n$ 个节点的最小堆中，可以存放第 $k$ 小元素的节点数量。
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+100 1
+```
+
+#### 输出 #1
+
+```
+1
+```
+
+### 输入输出样例 #2
+
+#### 输入 #2
+
+```
+12 3
+```
+
+#### 输出 #2
+
+```
+6
+```
+
+### 说明/提示
+
+$1 \le k \le n \le 10^{18}$
+
+---
+## Solution
+### 1. 题意
+
+对于一个包含 $n$ 个节点的最小堆，第 $k$ 小的元素可能出现在多少个位置。
+
+### 2. 分析
+
+用穿搭博主的话讲，这道题**内搭是二分，外套还是二分**。
+
+求解本题需要利用完全二叉树的性质和单调性，然后二分答案。首先来看看一个能存放第 $k$ 小元素的节点 $v$，要满足什么条件：
+
+- 堆顶到 $v$ 的路径上共有 $\text{depth}(v)$ 个祖先，这些节点的值都必须比 $v$ 小。从而有 $\text{depth}(v) \le k-1$。
+
+- 对于用数组存储的完全二叉树，有
+  
+     $$\text{depth}(v) < k-1 \Longleftrightarrow \text{idx}(v) < 2^k$$
+  
+- $v$ 的子树中所有节点都必须比它大。设以 $v$ 为根的子树大小为 $\text{size}(v)$，则后代数量为 $\text{size}(v)-1$，这些后代持有的值必须从剩余的 $n-k$ 个较大元素中选取。因此
+
+$$
+\text{size}(v) \le n - k + 1
+$$
+
+- 在完全二叉树中，节点编号越大在树上越靠下（因为大家都习惯根节点画在最上面，然后儿子孙子节点一代代往下画），因此其子树大小 $\text{size}(v)$ 和 $\text{idx}(v)$ 之间的关系是**单调不增**的。这也就意味着 $\text{size}(v)$ 较小的节点一定会集中在编号 $\text{idx}(v)$ 较大的后缀区间。
+
+作为一个完全二叉树，节点编号的范围为 $\text{idx}(v) \in [1, \min(n,2^k-1)]$。因此通过**二分查找**找到第一个满足 $\text{size}(v') \le n-k+1$ 的节点 $v'$ 及其编号 $\text{idx}(v')$，则答案即为 
+
+$$
+A = \boxed{\min(n,2^k-1) - \text{idx}(v') + 1}
+$$
+
+而统计节点数 $\text{size}(v')$ 的过程，依然是**二分**，因此总体的时间复杂度是 $O(\log^2 n)$。
+
+### 3. 代码
+
+```cpp
+#include <iostream>
+#include <algorithm>
+using namespace std;
+
+// 计算完全二叉树中以 root 为根的子树节点数
+long long calc_size(long long n, long long root)
+{
+    unsigned long long l = root, r = root;
+    long long cnt = 0;
+    while (l <= n)
+    {
+        cnt += min((unsigned long long)n, r) - l + 1;
+        l <<= 1;
+        r = (r << 1) | 1;
+    }
+    return cnt;
+}
+
+int main()
+{
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    long long n, k;
+    if (!(cin >> n >> k)) return 0;
+
+    long long L = n - k + 1;          
+    long long limit; 
+    if (k >= 60) limit = n;
+    else limit = min(n, (1LL << k) - 1);
+
+    // 二分查找第一个满足 size(v) <= L 的节点编号
+    long long low = 1, high = limit;
+    long long ans_idx = -1;
+
+    while (low <= high)
+    {
+        long long mid = low + (high - low) / 2;
+        if (calc_size(n, mid) <= L)
+        {
+            ans_idx = mid;
+            high = mid - 1;    // 尝试找更小的合法编号
+        }
+        else
+        {
+            low = mid + 1;     // 子树太大，需要往右走
+        }
+    }
+
+    if (ans_idx == -1) cout << 0 << "\n";
+    else cout << limit - ans_idx + 1 << "\n";
+}
+```

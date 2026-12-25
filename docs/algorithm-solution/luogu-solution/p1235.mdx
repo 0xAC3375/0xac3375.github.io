@@ -1,0 +1,897 @@
+---
+title: P1235 题解
+authors: [0xac3375]
+tags: [洛谷, 算法题解, 图论, C++] 
+---
+
+## P1235 [CERC/SWERC2002] 血缘关系
+
+### 题目描述
+
+Link: [https://www.luogu.com.cn/problem/P1235](https://www.luogu.com.cn/problem/P1235)
+
+我们正在研究妖怪家族的血缘关系。每个妖怪都有相同数量的基因，但是不同的妖怪的基因可能是不同的。我们希望知道任意给定的两个妖怪之间究竟有多少相同的基因。由于基因数量相当庞大，直接检测是行不通的。但是，我们知道妖怪家族的家谱，所以我们可以根据家谱来估算两个妖怪之间相同基因的数量。
+
+妖怪之间的基因继承关系相当简单：如果妖怪 $C$ 是妖怪 $A$ 和 $B$ 的孩子，则 $C$ 的任意一个基因只能是继承 $A$ 或 $B$ 的基因，继承 $A$ 或 $B$ 的概率各占 $50\%$。所有基因可认为是相互独立的，每个基因的继承关系不受别的基因影响。
+
+现在，我们来定义两个妖怪 $X$ 和 $Y$ 的基因相似程度。例如，有一个家族，这个家族中有两个毫无关系（没有相同基因）的妖怪 $A$ 和 $B$，及它们的孩子 $C$ 和 $D$。那么 $C$ 和 $D$ 相似程度是多少呢？因为 $C$ 和 $D$ 的基因都来自 $A$ 和 $B$，从概率来说，各占 $50\%$。所以，依概率计算 $C$ 和 $D$ 平均有 $50\%$ 的相同基因，$C$ 和 $D$ 的基因相似程度为 $50\%$。需要注意的是，如果 $A$ 和 $B$ 之间存在相同基因的话，$C$ 和 $D$ 的基因相似程度就不再是 $50\%$ 了。
+
+你的任务是写一个程序，对于给定的家谱以及成对出现的妖怪，计算它们之间的基因相似程度。
+
+### 输入格式
+
+第一行两个整数 $n\ (2 \le n \le 300)$ 和 $k$。表示家族中成员数，它们分别用 $1,2,\cdots,n$ 来表示。$k\ (0 \le k \le n-2)$ 表示这个家族中有父母的妖怪数量（其他的妖怪没有父母，它们之间可以认为毫无关系，即没有任何相同基因）。
+
+接下来的 $k$ 行，每行三个整数 $a,b,c$，表示妖怪 $a$ 是妖怪 $b$ 的孩子。
+
+然后是一行一个整数 $m$（$1 \le m \le n-2$），表示需要计算基因相似程度的妖怪对数。
+
+接下来的 $m$ 行，每行两个整数，表示需要计算基因相似程度的两个妖怪。
+
+你可以认为这里给出的家谱总是合法的。具体来说就是，没有任何的妖怪会成为自己的祖先，并且你也不必担心会存在性别错乱问题。
+
+### 输出格式
+
+共 $m$ 行。可 $k$ 行表示第 $k$ 对妖怪之间的基因相似程度。你必须按百分比输出，有多少精度就输出多少，而且必须准确，但不允许出现多余的 $0$（注意，$0.001$ 的情况应输出 $\verb!0.1%!$，而不是 $\verb!.1%!$）。具体格式参见样例。
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+7 4                                                    
+4 1 2                                          
+5 2 3                                          
+6 4 5                                          
+7 5 6
+4
+1 2
+2 6
+7 5
+3 3
+
+```
+
+#### 输出 #1
+
+```
+0%
+50%
+81.25%
+100%
+
+```
+
+---
+
+## Solution
+### 1. 题意
+
+给定了一组用图结构描述的亲缘关系，每个节点从自己的父母处各继承到 $50\%$ 的基因。求某两个节点之间的基因相似度。
+
+### 2. 分析
+
+对于节点 $u,v$，设 $f(u),m(u)$ 表示 $u$ 的父母（father，mother）节点，$p(u,v)$ 是所求的相似度，则根据题意，若 $u$ 是 $v$ 的祖先，则很容易得到转移方程
+
+$$
+p(u,v) = \dfrac{p\Big(f(u), v\Big) + p\Big(m(u), v\Big)}{2}
+$$
+
+当 $v$ 是 $u$ 的祖先时，情况与之对称，多一步 swap 操作就可以了。
+
+上面的转移方程是顺着代际关系往下推的，因此整个谱系图构成 DAG，可以通过进行一波拓扑排序确定辈分关系，再利用 DFS 等搜索算法，一步一步按照递推关系累加答案即可。
+
+自己和自己的相似度一定是 $1$，两个没有共同后代的一对节点之间的相似度一定是 $0$，这就是递推的初始化条件。
+
+前后辈关系具备，初始条件也不欠，因此照着推就行了。
+
+至于说怎么处理高精度数，我的建议是：
+
+> 在不幸中找出幸运、可以利用的事物就尽量利用。
+
+不幸的是 C++ 的 `double` 精度只有 $16$ 位，幸运的是你偶然注意到了 P1721 [[1]](https://www.luogu.com.cn/problem/P1721) 那道题，然后意识到可以利用的事物是那道题提供的高精度十进制小数类。
+
+把那个类原封不动搬运到你的代码里，微调一下里面的成员函数还有精度，再在主函数里微调一下输出格式，就可以愉快的 AC 此题了。
+
+由于 $n$ 最大是 $300$，而每除以 $2$ 一次小数部分会多一位，所以精度开到 $325$ 就够了；开得太大，时间复杂度里的常数就大了。
+
+拓扑排序部分的最坏时间复杂度是 $O(n^2)$，而高精度数的时间复杂度是 $O(P)$，因此总体的最坏时间复杂度是 $O(Pn^2)$。
+
+### 3. 代码
+
+```cpp
+#include <cstdlib>
+#include <cstring>
+#include <string>
+
+#include <iostream>
+#include <queue>
+#include <vector>
+using namespace std;
+
+#define N 325
+
+// ---------- decimal lib start ----------
+
+const int PREC = 325;
+
+class Decimal {
+public:
+	Decimal();
+	Decimal(const std::string& s);
+	Decimal(const char* s);
+	Decimal(int x);
+	Decimal(long long x);
+	Decimal(double x);
+
+	bool is_zero() const;
+
+	// p (p > 0) is the number of digits after the decimal point
+	std::string to_string(int p) const;
+    std::string to_string() const; // without trailing zeros
+	double to_double() const;
+
+	friend Decimal operator + (const Decimal& a, const Decimal& b);
+	friend Decimal operator + (const Decimal& a, int x);
+	friend Decimal operator + (int x, const Decimal& a);
+	friend Decimal operator + (const Decimal& a, long long x);
+	friend Decimal operator + (long long x, const Decimal& a);
+	friend Decimal operator + (const Decimal& a, double x);
+	friend Decimal operator + (double x, const Decimal& a);
+
+	friend Decimal operator - (const Decimal& a, const Decimal& b);
+	friend Decimal operator - (const Decimal& a, int x);
+	friend Decimal operator - (int x, const Decimal& a);
+	friend Decimal operator - (const Decimal& a, long long x);
+	friend Decimal operator - (long long x, const Decimal& a);
+	friend Decimal operator - (const Decimal& a, double x);
+	friend Decimal operator - (double x, const Decimal& a);
+
+	friend Decimal operator * (const Decimal& a, int x);
+	friend Decimal operator * (int x, const Decimal& a);
+
+	friend Decimal operator / (const Decimal& a, int x);
+
+	friend bool operator < (const Decimal& a, const Decimal& b);
+	friend bool operator > (const Decimal& a, const Decimal& b);
+	friend bool operator <= (const Decimal& a, const Decimal& b);
+	friend bool operator >= (const Decimal& a, const Decimal& b);
+	friend bool operator == (const Decimal& a, const Decimal& b);
+	friend bool operator != (const Decimal& a, const Decimal& b);
+
+	Decimal& operator += (int x);
+	Decimal& operator += (long long x);
+	Decimal& operator += (double x);
+	Decimal& operator += (const Decimal& b);
+
+	Decimal& operator -= (int x);
+	Decimal& operator -= (long long x);
+	Decimal& operator -= (double x);
+	Decimal& operator -= (const Decimal& b);
+
+	Decimal& operator *= (int x);
+
+	Decimal& operator /= (int x);
+
+	operator long long() const;
+
+	friend Decimal operator - (const Decimal& a);
+
+	// These can't be called
+	friend Decimal operator * (const Decimal& a, double x) = delete;
+	friend Decimal operator * (double x, const Decimal& a) = delete;
+	friend Decimal operator / (const Decimal& a, double x) = delete;
+	friend Decimal operator / (double x, const Decimal& a) = delete;
+	Decimal& operator *= (double x) = delete;
+	Decimal& operator /= (double x) = delete;
+
+private:
+	static const int len = PREC / 9 + 1;
+	static const int mo = 1000000000;
+
+	static void append_to_string(std::string& s, long long x);
+
+	bool is_neg;
+	long long integer;
+	int data[len];
+
+	void init_zero();
+	void init(const char* s);
+};
+
+Decimal::Decimal() {
+	this->init_zero();
+}
+
+Decimal::Decimal(const char* s) {
+	this->init(s);
+}
+
+Decimal::Decimal(const std::string& s) {
+	this->init(s.c_str());
+}
+
+Decimal::Decimal(int x) {
+	this->init_zero();
+
+	if (x < 0) {
+		is_neg = true;
+		x = -x;
+	}
+
+	integer = x;
+}
+
+Decimal::Decimal(long long x) {
+	this->init_zero();
+
+	if (x < 0) {
+		is_neg = true;
+		x = -x;
+	}
+
+	integer = x;
+}
+
+Decimal::Decimal(double x) {
+	this->init_zero();
+
+	if (x < 0) {
+		is_neg = true;
+		x = -x;
+	}
+
+	integer = (long long)x;
+	x -= integer;
+
+	for (int i = 0; i < len; i++) {
+		x *= mo;
+		if (x < 0) x = 0;
+		data[i] = (int)x;
+		x -= data[i];
+	}
+}
+
+void Decimal::init_zero() {
+	is_neg = false;
+	integer = 0;
+	memset(data, 0, len * sizeof(int));
+}
+
+bool Decimal::is_zero() const {
+	if (integer) return false;
+	for (int i = 0; i < len; i++) {
+		if (data[i]) return false;
+	}
+	return true;
+}
+
+void Decimal::init(const char* s) {
+	this->init_zero();
+
+	is_neg = false;
+	integer = 0;
+
+	// find the first digit or the negative sign
+	while (*s != 0) {
+		if (*s == '-') {
+			is_neg = true;
+			++s;
+			break;
+		}
+		else if (*s >= 48 && *s <= 57) {
+			break;
+		}
+		++s;
+	}
+
+	// read the integer part
+	while (*s >= 48 && *s <= 57) {
+		integer = integer * 10 + *s - 48;
+		++s;
+	}
+
+	// read the decimal part
+	if (*s == '.') {
+		int pos = 0;
+		int x = mo / 10;
+
+		++s;
+		while (pos < len && *s >= 48 && *s <= 57) {
+			data[pos] += (*s - 48) * x;
+			++s;
+			x /= 10;
+			if (x == 0) {
+				++pos;
+				x = mo / 10;
+			}
+		}
+	}
+}
+
+void Decimal::append_to_string(std::string& s, long long x) {
+	if (x == 0) {
+		s.append(1, 48);
+		return;
+	}
+
+	char _[30];
+	int cnt = 0;
+	while (x) {
+		_[cnt++] = x % 10;
+		x /= 10;
+	}
+	while (cnt--) {
+		s.append(1, _[cnt] + 48);
+	}
+}
+
+std::string Decimal::to_string(int p) const {
+	std::string ret;
+
+	if (is_neg && !this->is_zero()) {
+		ret = "-";
+	}
+
+	append_to_string(ret, this->integer);
+
+	if (Decimal(this->integer) == *this)
+	{
+		return ret;
+	}
+
+	ret.append(1, '.');
+
+	for (int i = 0; i < len; i++) {
+		// append data[i] as "%09d"
+		int x = mo / 10;
+		int tmp = data[i];
+		while (x) {
+			ret.append(1, 48 + tmp / x);
+			tmp %= x;
+			x /= 10;
+			if (--p == 0) {
+				break;
+			}
+		}
+		if (p == 0) break;
+	}
+
+	return ret;
+}
+
+double Decimal::to_double() const {
+	double ret = integer;
+
+	double k = 1.0;
+	for (int i = 0; i < len; i++) {
+		k /= mo;
+		ret += k * data[i];
+	}
+
+	if (is_neg) {
+		ret = -ret;
+	}
+
+	return ret;
+}
+
+bool operator < (const Decimal& a, const Decimal& b) {
+	if (a.is_neg != b.is_neg) {
+		return a.is_neg && (!a.is_zero() || !b.is_zero());
+	}
+	else if (!a.is_neg) {
+		// a, b >= 0
+		if (a.integer != b.integer) {
+			return a.integer < b.integer;
+		}
+		for (int i = 0; i < Decimal::len; i++) {
+			if (a.data[i] != b.data[i]) {
+				return a.data[i] < b.data[i];
+			}
+		}
+		return false;
+	}
+	else {
+		// a, b <= 0
+		if (a.integer != b.integer) {
+			return a.integer > b.integer;
+		}
+		for (int i = 0; i < Decimal::len; i++) {
+			if (a.data[i] != b.data[i]) {
+				return a.data[i] > b.data[i];
+			}
+		}
+		return false;
+	}
+}
+
+bool operator > (const Decimal& a, const Decimal& b) {
+	if (a.is_neg != b.is_neg) {
+		return !a.is_neg && (!a.is_zero() || !b.is_zero());
+	}
+	else if (!a.is_neg) {
+		// a, b >= 0
+		if (a.integer != b.integer) {
+			return a.integer > b.integer;
+		}
+		for (int i = 0; i < Decimal::len; i++) {
+			if (a.data[i] != b.data[i]) {
+				return a.data[i] > b.data[i];
+			}
+		}
+		return false;
+	}
+	else {
+		// a, b <= 0
+		if (a.integer != b.integer) {
+			return a.integer < b.integer;
+		}
+		for (int i = 0; i < Decimal::len; i++) {
+			if (a.data[i] != b.data[i]) {
+				return a.data[i] < b.data[i];
+			}
+		}
+		return false;
+	}
+}
+
+bool operator <= (const Decimal& a, const Decimal& b) {
+	if (a.is_neg != b.is_neg) {
+		return a.is_neg || (a.is_zero() && b.is_zero());
+	}
+	else if (!a.is_neg) {
+		// a, b >= 0
+		if (a.integer != b.integer) {
+			return a.integer < b.integer;
+		}
+		for (int i = 0; i < Decimal::len; i++) {
+			if (a.data[i] != b.data[i]) {
+				return a.data[i] < b.data[i];
+			}
+		}
+		return true;
+	}
+	else {
+		// a, b <= 0
+		if (a.integer != b.integer) {
+			return a.integer > b.integer;
+		}
+		for (int i = 0; i < Decimal::len; i++) {
+			if (a.data[i] != b.data[i]) {
+				return a.data[i] > b.data[i];
+			}
+		}
+		return true;
+	}
+}
+
+bool operator >= (const Decimal& a, const Decimal& b) {
+	if (a.is_neg != b.is_neg) {
+		return !a.is_neg || (a.is_zero() && b.is_zero());
+	}
+	else if (!a.is_neg) {
+		// a, b >= 0
+		if (a.integer != b.integer) {
+			return a.integer > b.integer;
+		}
+		for (int i = 0; i < Decimal::len; i++) {
+			if (a.data[i] != b.data[i]) {
+				return a.data[i] > b.data[i];
+			}
+		}
+		return true;
+	}
+	else {
+		// a, b <= 0
+		if (a.integer != b.integer) {
+			return a.integer < b.integer;
+		}
+		for (int i = 0; i < Decimal::len; i++) {
+			if (a.data[i] != b.data[i]) {
+				return a.data[i] < b.data[i];
+			}
+		}
+		return true;
+	}
+}
+
+bool operator == (const Decimal& a, const Decimal& b) {
+	if (a.is_zero() && b.is_zero()) return true;
+	if (a.is_neg != b.is_neg) return false;
+	if (a.integer != b.integer) return false;
+	for (int i = 0; i < Decimal::len; i++) {
+		if (a.data[i] != b.data[i]) return false;
+	}
+	return true;
+}
+
+bool operator != (const Decimal& a, const Decimal& b) {
+	return !(a == b);
+}
+
+Decimal& Decimal::operator += (long long x) {
+	if (!is_neg) {
+		if (integer + x >= 0) {
+			integer += x;
+		}
+		else {
+			bool last = false;
+			for (int i = len - 1; i >= 0; i--) {
+				if (last || data[i]) {
+					data[i] = mo - data[i] - last;
+					last = true;
+				}
+				else {
+					last = false;
+				}
+			}
+			integer = -x - integer - last;
+			is_neg = true;
+		}
+	}
+	else {
+		if (integer - x >= 0) {
+			integer -= x;
+		}
+		else {
+			bool last = false;
+			for (int i = len - 1; i >= 0; i--) {
+				if (last || data[i]) {
+					data[i] = mo - data[i] - last;
+					last = true;
+				}
+				else {
+					last = false;
+				}
+			}
+			integer = x - integer - last;
+			is_neg = false;
+		}
+	}
+	return *this;
+}
+
+Decimal& Decimal::operator += (int x) {
+	return *this += (long long)x;
+}
+
+Decimal& Decimal::operator -= (int x) {
+	return *this += (long long)-x;
+}
+
+Decimal& Decimal::operator -= (long long x) {
+	return *this += -x;
+}
+
+Decimal& Decimal::operator /= (int x) {
+	if (x < 0) {
+		is_neg ^= 1;
+		x = -x;
+	}
+
+	int last = integer % x;
+	integer /= x;
+
+	for (int i = 0; i < len; i++) {
+		long long tmp = 1LL * last * mo + data[i];
+		data[i] = tmp / x;
+		last = tmp - 1LL * data[i] * x;
+	}
+
+	if (is_neg && integer == 0) {
+		int i;
+		for (i = 0; i < len; i++) {
+			if (data[i] != 0) {
+				break;
+			}
+		}
+		if (i == len) {
+			is_neg = false;
+		}
+	}
+
+	return *this;
+}
+
+Decimal& Decimal::operator *= (int x) {
+	if (x < 0) {
+		is_neg ^= 1;
+		x = -x;
+	}
+	else if (x == 0) {
+		init_zero();
+		return *this;
+	}
+
+	int last = 0;
+	for (int i = len - 1; i >= 0; i--) {
+		long long tmp = 1LL * data[i] * x + last;
+		last = tmp / mo;
+		data[i] = tmp - 1LL * last * mo;
+	}
+	integer = integer * x + last;
+
+	return *this;
+}
+
+Decimal operator - (const Decimal& a) {
+	Decimal ret = a;
+	// -0 = 0
+	if (!ret.is_neg && ret.integer == 0) {
+		int i;
+		for (i = 0; i < Decimal::len; i++) {
+			if (ret.data[i] != 0) break;
+		}
+		if (i < Decimal::len) {
+			ret.is_neg = true;
+		}
+	}
+	else {
+		ret.is_neg ^= 1;
+	}
+	return ret;
+}
+
+Decimal operator + (const Decimal& a, int x) {
+	Decimal ret = a;
+	return ret += x;
+}
+
+Decimal operator + (int x, const Decimal& a) {
+	Decimal ret = a;
+	return ret += x;
+}
+
+Decimal operator + (const Decimal& a, long long x) {
+	Decimal ret = a;
+	return ret += x;
+}
+
+Decimal operator + (long long x, const Decimal& a) {
+	Decimal ret = a;
+	return ret += x;
+}
+
+Decimal operator - (const Decimal& a, int x) {
+	Decimal ret = a;
+	return ret -= x;
+}
+
+Decimal operator - (int x, const Decimal& a) {
+	return -(a - x);
+}
+
+Decimal operator - (const Decimal& a, long long x) {
+	Decimal ret = a;
+	return ret -= x;
+}
+
+Decimal operator - (long long x, const Decimal& a) {
+	return -(a - x);
+}
+
+Decimal operator * (const Decimal& a, int x) {
+	Decimal ret = a;
+	return ret *= x;
+}
+
+Decimal operator * (int x, const Decimal& a) {
+	Decimal ret = a;
+	return ret *= x;
+}
+
+Decimal operator / (const Decimal& a, int x) {
+	Decimal ret = a;
+	return ret /= x;
+}
+
+Decimal operator + (const Decimal& a, const Decimal& b) {
+	if (a.is_neg == b.is_neg) {
+		Decimal ret = a;
+		bool last = false;
+		for (int i = Decimal::len - 1; i >= 0; i--) {
+			ret.data[i] += b.data[i] + last;
+			if (ret.data[i] >= Decimal::mo) {
+				ret.data[i] -= Decimal::mo;
+				last = true;
+			}
+			else {
+				last = false;
+			}
+		}
+		ret.integer += b.integer + last;
+		return ret;
+	}
+	else if (!a.is_neg) {
+		// a - |b|
+		return a - -b;
+	}
+	else {
+		// b - |a|
+		return b - -a;
+	}
+}
+
+Decimal operator - (const Decimal& a, const Decimal& b) {
+	if (!a.is_neg && !b.is_neg) {
+		if (a >= b) {
+			Decimal ret = a;
+			bool last = false;
+			for (int i = Decimal::len - 1; i >= 0; i--) {
+				ret.data[i] -= b.data[i] + last;
+				if (ret.data[i] < 0) {
+					ret.data[i] += Decimal::mo;
+					last = true;
+				}
+				else {
+					last = false;
+				}
+			}
+			ret.integer -= b.integer + last;
+			return ret;
+		}
+		else {
+			Decimal ret = b;
+			bool last = false;
+			for (int i = Decimal::len - 1; i >= 0; i--) {
+				ret.data[i] -= a.data[i] + last;
+				if (ret.data[i] < 0) {
+					ret.data[i] += Decimal::mo;
+					last = true;
+				}
+				else {
+					last = false;
+				}
+			}
+			ret.integer -= a.integer + last;
+			ret.is_neg = true;
+			return ret;
+		}
+	}
+	else if (a.is_neg && b.is_neg) {
+		// a - b = (-b) - (-a)
+		return -b - -a;
+	}
+	else if (a.is_neg) {
+		// -|a| - b
+		return -(-a + b);
+	}
+	else {
+		// a - -|b|
+		return a + -b;
+	}
+}
+
+Decimal operator + (const Decimal& a, double x) {
+	return a + Decimal(x);
+}
+
+Decimal operator + (double x, const Decimal& a) {
+	return Decimal(x) + a;
+}
+
+Decimal operator - (const Decimal& a, double x) {
+	return a - Decimal(x);
+}
+
+Decimal operator - (double x, const Decimal& a) {
+	return Decimal(x) - a;
+}
+
+Decimal& Decimal::operator += (double x) {
+	*this = *this + Decimal(x);
+	return *this;
+}
+
+Decimal& Decimal::operator -= (double x) {
+	*this = *this - Decimal(x);
+	return *this;
+}
+
+Decimal& Decimal::operator += (const Decimal& b) {
+	*this = *this + b;
+	return *this;
+}
+
+Decimal& Decimal::operator -= (const Decimal& b) {
+	*this = *this - b;
+	return *this;
+}
+
+Decimal::operator long long() const {
+	return this->integer;
+}
+
+// ---------- decimal lib end ----------
+
+Decimal ans[N][N];
+
+int n, m, Q, father[N], mother[N], parent_count[N], height[N], tot, level[N], visited[N][N];
+vector<int> connection[N];
+queue<int> q;
+
+void TopoSort() 
+{
+	for (int i = 1; i <= n; ++i)
+	{
+		if (!parent_count[i]) q.push(i);
+	}
+	while (!q.empty())
+	{
+		int u = q.front(); 
+		q.pop();
+		height[++tot] = u;
+		level[u] = tot;
+		for (int Fa : connection[u])
+		{
+			if (!--parent_count[Fa])
+			{
+				q.push(Fa);
+			}
+		}
+	}
+}
+
+Decimal Dfs(int s, int t) 
+{
+	if (visited[s][t]) return ans[s][t];
+	if (level[s] < level[t]) swap(s, t);
+	visited[s][t] = visited[t][s] = 1;
+	ans[s][t] = ans[t][s] = (Dfs(father[s], t) + Dfs(mother[s], t)) / 2;
+	return ans[s][t];
+}
+
+signed main()
+{
+	cin >> n >> m;
+	for (int i = 1; i <= m; ++i)
+	{
+		int u; cin >> u;
+		cin >> father[u] >> mother[u];
+		connection[father[u]].push_back(u);
+		connection[mother[u]].push_back(u);
+		parent_count[u] = 2;
+	}
+	for (int s = 1; s <= n; ++s)
+	{
+		for (int t = 1; t <= n; ++t) 
+		{
+			if (s == t)
+			{
+				ans[s][t] = 1, visited[s][t] = 1;
+			}
+			else if (!parent_count[s] && !parent_count[t])
+			{
+				visited[s][t] = 1;
+			}
+		}
+	}
+	TopoSort();
+	cin >> Q;
+	while (Q--) 
+	{
+		int s, t;
+		cin >> s >> t;
+		auto value = Dfs(s, t) * 100;
+		
+		if (Decimal((long long)(value)) == value)
+		{
+            cout << (long long)(value) << "%" << endl;
+		}
+
+		else
+		{
+			auto ans_str = value.to_string(500);
+			int stop_pos = ans_str.length() - 1;
+            while (ans_str[stop_pos] == '0' || ans_str[stop_pos] == '.')
+            {
+                stop_pos--;
+            }
+
+            cout << ans_str.substr(0, stop_pos + 1) << "%" << endl;
+		}
+	}
+	return 0;
+}
+```

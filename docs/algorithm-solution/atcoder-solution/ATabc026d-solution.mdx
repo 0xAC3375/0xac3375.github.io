@@ -1,0 +1,138 @@
+---
+title: AtCoder ABC 026D题解
+authors: [0xac3375]
+tags: [AtCoder题解, 算法题解, 超越方程, C++, 牛顿法] 
+---
+
+
+## AT_abc026_d [ABC026D] 高橋君ボール1号
+
+Link: [https://www.luogu.com.cn/problem/AT_abc026_d](https://www.luogu.com.cn/problem/AT_abc026_d)
+[https://atcoder.jp/contests/abc026/tasks/abc026_d](https://atcoder.jp/contests/abc026/tasks/abc026_d)
+
+### 题目描述
+
+高桥君擅长打棒球。他能够投出一种名为“高桥君球 1 号”的变化球。
+
+这种球在投出后 $t$ 秒的位置可以表示为 $f(t) = A \times t + B \times \sin(C \times t \times \pi)$。
+
+你需要在 $t \geq 0$ 且 $f(t) = 100$ 的时刻击打这个球。请你求出此时的 $t$。
+
+### 输入格式
+
+输入通过标准输入按以下格式给出。
+
+> $A$ $B$ $C$
+
+- 第 $1$ 行给出表示 $f(t)$ 公式的整数 $A, B, C$，用空格分隔。$(1 \leq A, B, C \leq 100)$。
+
+### 输出格式
+
+请输出一个满足 $f(t) = 100$ 且 $t \geq 0$ 的 $t$。如果有多个解，输出任意一个即可。只要 $|f(t) - 100| \leq 10^{-6}$，就视为正确答案。
+
+输出末尾需换行。
+
+由于本题容易产生误差，请特别注意精度问题。
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+1 1 1
+```
+
+#### 输出 #1
+
+```
+100
+```
+
+### 输入输出样例 #2
+
+#### 输入 #2
+
+```
+53 82 49
+```
+
+#### 输出 #2
+
+```
+1.63372043395339
+```
+
+### 说明/提示
+
+#### 样例解释 1
+
+当 $t = 100$ 时，$f(t) = 100$。
+
+
+#### 样例解释 2
+
+请注意，解可能不唯一。
+
+由 ChatGPT 4.1 翻译
+
+---
+
+## Solution
+
+### 大致题意
+
+求解方程 $Ax+B\sin(C\pi x)-100=0$ 的近似解。
+
+### 解答
+
+本题的方程对应的函数 $f(x)=Ax+B\sin(Cπx)-100$ 并不是一个严格的单调函数，因此二分法不一定能立刻想到。除了二分法以外，本题可以使用[牛顿法](https://baike.baidu.com/item/%E7%89%9B%E9%A1%BF%E9%80%BC%E8%BF%91%E6%B3%95/1516472?fr=ge_ala)求解。
+
+由于 $f(x)=Ax+B\sin(Cπx)-100$
+
+则导函数 $f'(x)=A+BC\pi \cos(C\pi x)$
+
+根据牛顿法的近似公式 $x_{n+1}=x_n-f(x_n) / f'(x_{n})$ 即可将这个问题直接转化为一个递推问题，当相邻两项的差值小于给定的精度时即可结束递推输出答案。本题由于已经规定了 $A,B,C$ 皆为 $[1,100]$ 范围内的整数，因此初始值 $x_0$ 也就是代码中的 `sln[0]`，可以选择从 $\dfrac{100}{A}$ 开始。
+
+需要说明的是：
+1. 牛顿法通常比二分法收敛更快，适用于不具有单调性的场合，但是前提是所求的表达式**必须在指定的区间上可导**。
+2. 牛顿法的局限性在于只能求出方程某一个特定的近似解（如果方程有多解）。换用不同的初始值，得到的近似解也可能不同。本题要求对于可能的多解输出任意一个解即可，因此牛顿法可以通过此题。
+3. 如果使用 `long double` 类型来存储答案，计算乘幂、三角函数和对数等需要使用函数 `powl`，`sinl`，`cosl`，`log10l` 等来进行计算，输入/输出需要使用格式字符串 `"%Lf"`。
+
+### AC 代码
+
+::::success[C++]
+
+```cpp
+#include<cmath>
+#include<iostream>
+using namespace std;
+long double A,B,C,pi=3.1415926535897932385L,eps=1e-13L;
+long double sln[10000];
+//The function.
+long double F(long double x)
+{
+    return A*x+B*sinl(C*pi*x)-100.L;
+}
+//The derivate function of F.
+long double derivateF(long double x)
+{
+    return A+B*C*pi*cosl(C*pi*x);
+}
+int main()
+{
+    cin>>A>>B>>C;
+    int r=0;
+    sln[0]=100.L/A;
+    while(r<=9998)
+    {
+        sln[r+1]=sln[r]-1.0L*F(sln[r])/derivateF(sln[r]);
+        if(fabs(sln[r+1]-sln[r])<=eps) break;
+        r+=1;
+    }
+    printf("%.14Lf",sln[r]);
+}
+```
+
+::::
+
+2023.08.21 更新：修正公式中的一处错误，增加一些补充说明。

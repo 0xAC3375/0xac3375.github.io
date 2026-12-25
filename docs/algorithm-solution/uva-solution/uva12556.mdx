@@ -1,0 +1,325 @@
+---
+title: UVA12556 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, 计算几何, C++]
+---
+
+## UVA12556 "Center" of perimeter midpoints
+
+### 题目描述
+
+Link: [https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=441&page=show_problem&problem=4001](https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=441&page=show_problem&problem=4001)
+
+[PDF](https://uva.onlinejudge.org/external/125/p12556.pdf)
+
+![](./uva12556-1.png)
+
+### 输入格式
+
+![](./uva12556-2.png)
+
+### 输出格式
+
+![](./uva12556-3.png)
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+2
+-1 0 1 0 0 1
+0 0 5 0 3 3
+```
+
+#### 输出 #1
+
+```
+Case 1: 0.000000 0.171573
+Case 2: 2.362911 0.665041
+```
+
+---
+
+## Solution
+### 1. 题意
+
+在 $\triangle ABC$ 中，点 $D,E,F$ 是边 $AB,BC,CA$ 上的点且满足
+
+$$
+|AD|+|AC|=|BD|+|BC|
+$$
+
+$$
+|BE|+|BA|=|CE|+|CA|
+$$
+
+$$
+|CF|+|CB|=|AF|+|AB|
+$$
+
+请判断 $AE,CD,BF$ 是否交于一点，并在已知三角形三个顶点坐标 $A(x_A,y_A),B(x_B,y_B),C(x_C,y_C)$ 的情况下，求出此交点的坐标（如有）。
+
+### 2. 分析
+
+#### 2.0 前置知识 - 塞瓦定理 & 定比分点公式
+
+- 塞瓦定理是指，在 $\triangle ABC$ 中，点 $D,E,F$ 是边 $AB,BC,CA$ 上的点，则 $AE,CD,BF$ 交于一点的**充要条件**是 
+
+$$
+\dfrac{|AD|}{|DB|}\cdot \dfrac{|BE|}{|EC|} \cdot \dfrac{|CF|}{|FA|}=1
+$$
+
+- 定比分点公式是指，$O$ 为任意一点，若 $P$ 是直线 $AB$ 上一点且满足 $\dfrac{|AP|}{|AB|} = \lambda$，则有关系
+
+$$
+\overrightarrow{OP} = (1-\lambda) \overrightarrow{OA} + \lambda \overrightarrow{OB}
+$$
+
+#### 2.1 结论先行
+
+::::info[结论 1]
+
+$AE,CD,BF$ 交于一点。由于本题保证 $A,B,C$ 不会三点共线，因此所求的交点 $P$ 必然存在，不存在输出 `ERROR` 的情况；
+
+::::
+
+::::info[结论 2]
+
+若 $\overrightarrow{OA}=(x_A,y_A),\overrightarrow{OB}=(x_B,y_B),\overrightarrow{OC}=(x_C,y_C)$，并记 $|AB|=c,|BC|=a,|CA|=b$，则交点 $P(x_P,y_P)$ 的坐标可通过下式求得（其中 $O$ 是坐标原点）
+
+$$
+\boxed{\overrightarrow{OP} = \frac{(b+c-a)\overrightarrow{OA} + (a+c-b)\overrightarrow{OB} + (a+b-c)\overrightarrow{OC}}{a+b+c}}
+$$
+
+::::
+
+#### 2.2 结论 1 证明
+
+由于点 $D,E,F$ 是边 $AB,BC,CA$ 上的点，因此可设：
+
+- $D \in AB$，设 $|AD| = x$，则 $|DB| = c - x$。  
+- $E \in BC$，设 $|BE| = y$，则 $|EC| = a - y$。  
+- $F \in CA$，设 $|CF| = z$，则 $|FA| = b - z$。
+
+$AD + AC = BD + BC$ 可化为
+
+$$
+x + b = (c - x) + a
+$$
+
+也即
+
+$$
+x = \frac{a + c - b}{2}
+$$
+
+同理可以求得
+
+$$
+y = \frac{a + b - c}{2}
+$$
+
+$$
+z = \frac{b + c - a}{2}
+$$
+
+从而有
+
+$$
+\frac{|AD|}{|DB|} = \frac{x}{c - x} = \frac{\frac{a + c - b}{2}}{c - \frac{a + c - b}{2}} = \frac{a + c - b}{2c - a - c + b} = \frac{a + c - b}{c - a + b} = \frac{a + c - b}{b + c - a}.
+$$
+
+$$
+\frac{|BE|}{|EC|} = \frac{y}{a - y} = \frac{\frac{a + b - c}{2}}{a - \frac{a + b - c}{2}} 
+= \frac{a + b - c}{2a - a - b + c} = \frac{a + b - c}{a + c - b}.
+$$
+
+$$
+\frac{|CF|}{|FA|} = \frac{z}{b - z} = \frac{\frac{b + c - a}{2}}{b - \frac{b + c - a}{2}} 
+= \frac{b + c - a}{2b - b - c + a} = \frac{b + c - a}{a + b - c}.
+$$
+
+从而可以得到
+
+$$
+\dfrac{|AD|}{|DB|}\cdot \dfrac{|BE|}{|EC|} \cdot \dfrac{|CF|}{|FA|}=\frac{a + c - b}{b + c - a} \cdot \frac{a + b - c}{a + c - b} \cdot \frac{b + c - a}{a + b - c}=1
+$$
+
+因此根据塞瓦定理，结论 1 得证。
+
+### 2.3 结论 2 证明
+
+设：
+
+$$
+u = \frac{|AD|}{|DB|} = \frac{a + c - b}{b + c - a}
+$$
+$$
+v = \frac{|BE|}{|EC|} = \frac{a + b - c}{a + c - b}
+$$
+$$
+w = \frac{|CF|}{|FA|} = \frac{b + c - a}{a + b - c}
+$$
+
+塞瓦定理给出 $u \cdot v \cdot w = 1$。
+
+利用定比分点公式，可以得到
+
+$$
+\overrightarrow{OD} = \frac{1}{1+u} \overrightarrow{OA} + \frac{u}{1+u} \overrightarrow{OB}
+$$
+
+$$
+\overrightarrow{OE} = \frac{1}{1+v} \overrightarrow{OB} + \frac{v}{1+v} \overrightarrow{OC}
+$$
+
+$$
+\overrightarrow{OF} = \frac{1}{1+w} \overrightarrow{OC} + \frac{w}{1+w} \overrightarrow{OA}
+$$
+
+而 $P$ 作为 $CD$ 和 $AE$ 的交点，故可设
+
+$$
+\overrightarrow{OP} = (1-t)\overrightarrow{OC} + t\overrightarrow{OD} = \overrightarrow{OC} + t (\overrightarrow{OD} - \overrightarrow{OC})
+$$
+
+$$
+\overrightarrow{OP} = (1-s)\overrightarrow{OA} + s\overrightarrow{OE} = \overrightarrow{OA} + s(\overrightarrow{OE} - \overrightarrow{OA})
+$$
+
+将 $\overrightarrow{OD}$ 和 $\overrightarrow{OE}$ 代入可以得到
+
+$$
+\overrightarrow{OD} - \overrightarrow{OC} = \frac{1}{1+u} \overrightarrow{OA} + \frac{u}{1+u} \overrightarrow{OB} - \overrightarrow{OC}
+$$
+
+$$
+\overrightarrow{OE} - \overrightarrow{OA} = \frac{1}{1+v} \overrightarrow{OB} + \frac{v}{1+v} \overrightarrow{OC} - \overrightarrow{OA}
+$$
+
+进而可得
+
+$$
+\overrightarrow{OC} + t\left[\frac{1}{1+u} \overrightarrow{OA} + \frac{u}{1+u} \overrightarrow{OB} - \overrightarrow{OC}\right] 
+= \overrightarrow{OA} + s\left[\frac{1}{1+v} \overrightarrow{OB} + \frac{v}{1+v} \overrightarrow{OC} - \overrightarrow{OA}\right]
+$$
+
+让这个式子两边的 $\overrightarrow{OA},\overrightarrow{OB},\overrightarrow{OC}$ 系数对应相等，可以得到下面的**关于 $s,t$ 的方程组**
+
+$$
+\begin{cases}
+t/(1+u) = 1 - s \\
+tu/(1+u) = s/(1+v) \\
+1 - t = sv/(1+v)
+\end{cases}
+$$
+
+求得
+
+$$
+t = \dfrac{1+u}{1+u+uv}
+$$
+
+$$
+s = \dfrac{u+uv}{1+u+uv}
+$$
+
+从而求出 $P$ 的坐标
+
+$$
+\begin{aligned}
+\overrightarrow{OP} &= \overrightarrow{OC} + t(\overrightarrow{OD} - \overrightarrow{OC}) \\
+&= \overrightarrow{OC} + t\left( \frac{1}{1+u} \overrightarrow{OA} + \frac{u}{1+u} \overrightarrow{OB} - \overrightarrow{OC} \right) = (1 - t)\overrightarrow{OC} + \frac{t}{1+u} \overrightarrow{OA} + \frac{tu}{1+u} \overrightarrow{OB}
+\end{aligned}
+$$
+
+进而得到
+
+$$
+\overrightarrow{OP}= \frac{1}{1+u+uv} \overrightarrow{OA} + \frac{u}{1+u+uv} \overrightarrow{OB} + \frac{uv}{1+u+uv} \overrightarrow{OC}
+$$
+
+将最初的
+
+$$
+u = \frac{a + c - b}{b + c - a}
+$$
+$$
+v = \frac{a + b - c}{a + c - b}
+$$
+$$
+w = \frac{b + c - a}{a + b - c}
+$$
+
+代入，即得结论 2 的公式
+
+$$
+\boxed{\overrightarrow{OP} = \frac{(b+c-a)\overrightarrow{OA} + (a+c-b)\overrightarrow{OB} + (a+b-c)\overrightarrow{OC}}{a+b+c}}
+$$
+
+或者改写成坐标形式
+
+$$
+x_P = \frac{(b+c-a)x_A + (a+c-b)x_B + (a+b-c)x_C}{a+b+c} \quad (1)
+$$
+
+$$
+y_P = \frac{(b+c-a)y_A + (a+c-b)y_B + (a+b-c)y_C}{a+b+c} \quad (2)
+$$
+
+其中
+
+$$
+a = \sqrt{(x_B-x_C)^2 + (y_B-y_C)^2} \quad (3)
+$$
+
+$$
+b = \sqrt{(x_A-x_C)^2 + (y_A-y_C)^2} \quad (4)
+$$ 
+
+$$
+c = \sqrt{(x_A-x_B)^2 + (y_A-y_B)^2} \quad (5)
+$$
+
+### 3. 代码
+
+照着上面的公式按照 $(3)(4)(5)(1)(2)$ 的顺序按部就班写就好。
+
+作为一道计算几何问题，下述代码能够对样例给出正确答案。亦说明第 2 节内的公式**推导过程正确**。
+
+鉴于 UVa 系列的涉浮点数题目容易因为浮点误差问题导致 WA，因此代码**仅供参考**，不保证一定能通过 OJ 测试。
+
+
+```cpp
+#include <cmath>
+#include <cstdio>
+
+#ifdef _MSVC_LANG
+ #pragma warning(disable: 4996)
+#endif
+
+using namespace std;
+
+double xA, yA, xB, yB, xC, yC, a, b, c, xP, yP;
+int t;
+
+int main()
+{
+	scanf("%d", &t);
+	for (int i = 1; i <= t; i++)
+	{
+		scanf("%lf%lf%lf%lf%lf%lf", &xA, &yA, &xB, &yB, &xC, &yC);
+		b = sqrt(pow(xC - xA, 2) + pow(yC - yA, 2));
+        a = sqrt(pow(xC - xB, 2) + pow(yC - yB, 2));
+        c = sqrt(pow(xB - xA, 2) + pow(yB - yA, 2));
+		xP = (b + c - a) * xA / (a + b + c) + (a + c - b) * xB / (a + b + c) + (a + b - c) * xC / (a + b + c);
+        yP = (b + c - a) * yA / (a + b + c) + (a + c - b) * yB / (a + b + c) + (a + b - c) * yC / (a + b + c);
+		printf("Case %d: %.6lf %.6lf\n", i, xP, yP);
+	}
+}
+```
+
+## 4. 轶事
+
+目前数学界已经收录了数万个三角形的各种“心”，除了重心、垂心、内心、外心、旁心这五个大家最熟知的以外，本题中三个周长平分点和对顶点的连线交点**亦被收录其中**。

@@ -1,0 +1,67 @@
+---
+title: UVA622 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, python]
+---
+
+## UVA622 Grammar Evaluation
+
+### 题目描述
+
+Link: [https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=8&page=show_problem&problem=563](https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=8&page=show_problem&problem=563)
+
+[PDF](https://uva.onlinejudge.org/external/6/p622.pdf)
+
+![](./uva622-1.png)
+
+### 输入格式
+
+![](./uva622-2.png)
+
+### 输出格式
+
+![](./uva622-3.png)
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+5
+32
+12+34
+1*(2+3)+3
+1(2+3)+3
+qwe323
+```
+
+#### 输出 #1
+
+```
+32
+46
+8
+ERROR
+ERROR
+```
+
+---
+## Solution
+### 1. 题意
+
+- 计算若干组中缀表达式的值。
+- 如果表达式不合法输出 $\texttt{ERROR}$。
+
+### 2. 分析
+
+求解以字符串格式输入的表达式，可以直接利用 Python 3 提供的 `eval` 函数。至于表达式不合法的情况，通过用 `try-except` 捕获 `eval` 产生的异常即可。
+
+### 3. 代码
+
+```python
+n=int(input())
+for i in range(n):
+    try: print(eval(input()))
+    except Exception: print("ERROR")
+```
+

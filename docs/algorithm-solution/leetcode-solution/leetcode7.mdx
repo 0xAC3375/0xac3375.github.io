@@ -1,0 +1,49 @@
+---
+title: Leetcode 7 题解
+author: [0x00ac3375]
+tags: [LeetCode题解, 算法题解, 模拟, python]
+---
+
+## 【LeetCode】7. 整数反转
+
+Link: [https://leetcode.cn/problems/reverse-integer/description/](https://leetcode.cn/problems/reverse-integer/description/)
+
+给你一个 $32$ 位的有符号整数 $x$ ，返回将 $x$ 中的数字部分反转后的结果。
+
+如果反转后整数超过 $32$ 位的有符号整数的范围 $[-2^{31},2^{31}-1]$，就返回 $0$。
+
+---
+
+## Solution
+
+Link: [https://leetcode.cn/problems/reverse-integer/solutions/3970668/7-zheng-shu-fan-zhuan-ti-jie-by-optimist-12eh/](https://leetcode.cn/problems/reverse-integer/solutions/3970668/7-zheng-shu-fan-zhuan-ti-jie-by-optimist-12eh/)
+
+### 1. 题意
+
+对一个整数保留符号，反转其每一位，并在超过 $32$ 位整数的范围时改为返回 $0$。
+
+### 2. 分析
+
+在 Python 里只要使用切片即可轻松 AC 此题。
+
+具体说来：
+
+- `s[1:]` 可用于截取字符串从第一个字符往后的部分——如果这个数字以负号开头，如此即可提取出数字部分；如果是正数就不需要。
+- 提取出数字部分后，直接用 `s[::-1]` 即可将其逆序，逆序后重新用 `int` 转换为整数即可。
+- 如果转换后的结果不在 $32$ 位整数范围内返回 $0$，否则返回转换后的结果。
+
+时间复杂度是 $O(|s|)$。
+
+### 3. 代码
+
+```python
+class Solution:
+    def reverse(self, x: int) -> int:
+        s = str(x)
+        ans = 0
+        if s[0] == "-":
+            ans = -int((s[1:])[::-1])
+        else:
+            ans = int(s[::-1])
+        return ans if -2147483648 <= ans <= 2147483647 else 0
+```

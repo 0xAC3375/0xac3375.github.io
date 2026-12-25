@@ -1,0 +1,172 @@
+---
+title: UVA12822 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, 模拟, C++]
+---
+
+## UVA12822 Extraordinarily large LED
+
+### 题目描述
+
+Link: [https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=861&page=show_problem&problem=4687](https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=861&page=show_problem&problem=4687)
+
+[PDF](https://uva.onlinejudge.org/external/128/p12822.pdf)
+
+![](./uva12822-1.png)
+
+### 输入格式
+
+![](./uva12822-2.png)
+
+### 输出格式
+
+![](./uva12822-3.png)
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+START 09:00:00
+SCORE 09:01:05 home 2
+SCORE 09:10:07 guest 3
+END 09:15:00
+START 09:00:00
+SCORE 10:00:00 home 1
+SCORE 11:00:00 home 1
+SCORE 12:00:00 home 1
+SCORE 13:00:00 home 1
+SCORE 14:00:00 home 1
+SCORE 15:00:00 home 1
+SCORE 16:00:00 home 1
+SCORE 17:00:00 home 1
+SCORE 18:00:00 home 1
+SCORE 19:00:00 home 1
+SCORE 20:00:00 home 1
+END 21:00:00
+```
+
+#### 输出 #1
+
+```
+Case 1: 9672
+Case 2: 478800
+```
+
+---
+## Solution
+### 1. 题意
+
+篮球比赛中，主队和客队的比分分别使用三位七段数码管表示，显示时不带前导零。七段数码管的**某一段**如果亮起，则每秒钟会消耗 $1$ 个单位的电能（也即每一段的功率为 $1$）。
+
+本题单测试点多组数据，每组数据中：
+- 会先输入比赛开始的事件；
+- 随后输入若干条表示队伍得分的信息，包含一个用时分秒格式表示的时间戳、字符串 $\texttt{home/guest}$ 表示主队或者客队得分，以及一个数字（只可为 $1,2,3$，表示罚球投进、两分球和三分球）；
+- 最后输入比赛结束的时刻。
+
+要求对每一组数据，求出整场比赛结束时，表示比分的数码管总共消耗了多少电力。
+
+### 2. 分析
+
+这是一个非常典型的模拟问题，难度不大。
+
+#### 2.1 七段数码管
+
+注意到七段数码管显示数字 $0\sim9$ 时分别会有 $6, 2, 5, 5, 4, 5, 6, 3, 7, 6 $ 段点亮，由此即可定义一个函数 `power(int score)` 表示某时刻比分为 `score` 时，数码管的消耗功率。
+
+```cpp
+const long long power_vs_digit[10] = { 6, 2, 5, 5, 4, 5, 6, 3, 7, 6 };
+
+inline long long power(long long score) 
+{
+	if (score >= 100) return power_vs_digit[score / 100] + power_vs_digit[(score % 100) / 10] + power_vs_digit[score % 10];
+	else if (10 <= score and score <= 99) return power_vs_digit[score / 10] + power_vs_digit[score % 10];
+	else return power_vs_digit[score];
+}
+```
+
+#### 2.2 时刻
+
+由于时刻按照 `hh:mm:ss` 的格式给出，因此直接将其转化为“一天当中的第几秒”即可，将该值赋值给一个主时间戳。
+
+```cpp
+inline long long time_val(string timestamp) 
+{
+	return (long long)timestamp[6] * 10 + timestamp[7] - 528 + (timestamp[3] * 10 + timestamp[4] - 528) * 60
+		+ (timestamp[0] * 10 + timestamp[1] - 528) * 3600;
+}
+
+```
+
+#### 2.3 得分与模拟
+
+由题，比赛过程中，某时刻数码管显示比分时的消耗功率可以利用上面提到的 `power` 函数求得。当出现了一个得分的事件后，需要
+
+1. 将得分的时刻存为一个临时时间戳；
+
+2. 用临时时间戳减去主时间戳，用差值对应的时间长度乘以两队比分对应的功率即为这段时间的总耗电量，计入累计用电量；
+
+3. 将临时时间戳赋值给主时间戳，更新主时间戳的值。
+
+4. 最后更新比分。
+
+#### 2.4 判断输入结束
+
+用 `cin.eof()` 判断即可。
+
+## 3. 代码
+
+```cpp
+#include<iostream>
+#include<string>
+using namespace std;
+const long long power_vs_digit[10] = { 6, 2, 5, 5, 4, 5, 6, 3, 7, 6 };
+
+inline long long power(long long score) 
+{
+	if (score >= 100) return power_vs_digit[score / 100] + power_vs_digit[(score % 100) / 10] + power_vs_digit[score % 10];
+	else if (10 <= score and score <= 99) return power_vs_digit[score / 10] + power_vs_digit[score % 10];
+	else return power_vs_digit[score];
+}
+
+inline long long time_val(string timestamp) 
+{
+	return (long long)timestamp[6] * 10 + timestamp[7] - 528 + (timestamp[3] * 10 + timestamp[4] - 528) * 60
+		+ (timestamp[0] * 10 + timestamp[1] - 528) * 3600;
+}
+
+void solve(void)
+{
+	static int kase = 1;
+	long long home = 0, guest = 0, match_time = 0, tot = 0;
+	string event, timestamp, team, point;
+	while (1)
+	{
+		if (cin.eof()) exit(0);
+		if(cin >> event >> timestamp);
+		if (event == "START") match_time = time_val(timestamp);
+		else if (event == "SCORE")
+		{
+			cin >> team >> point;
+			int tmp = time_val(timestamp);
+			tot += (power(home) + power(guest)) * (tmp - match_time);
+			match_time = tmp;
+			team[0] == 'h' ? home += (long long)point[0] - 48 : guest += (long long)point[0] - 48;
+		}
+		else if (event == "END")
+		{
+			int tmp = time_val(timestamp);
+			tot += (power(home) + power(guest)) * (tmp - match_time);
+			break;
+		}
+	}
+	cout << "Case " << kase << ": " << tot << endl;
+	kase += 1;
+}
+
+int main()
+{
+	while (1) solve();
+}
+
+```

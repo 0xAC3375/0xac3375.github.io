@@ -1,0 +1,8 @@
+{
+  "label": "编译原理",
+  "position": 3,
+  "link": {
+    "type": "generated-index",
+    "description": "编译原理相关笔记、代码等。基于 C++ 和 C# 编程语言实现。"
+  }
+}

@@ -1,0 +1,75 @@
+---
+title: UVA324 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, Java]
+---
+
+## UVA324 Factorial Frequencies
+
+Link: [https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=5&page=show_problem&problem=260](https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=5&page=show_problem&problem=260)
+
+### 题目描述
+
+[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=5&page=show_problem&problem=260
+
+[PDF](https://uva.onlinejudge.org/external/3/p324.pdf)
+
+![](./uva324-1.png)
+
+### 输入格式
+
+![](./uva324-2.png)
+
+### 输出格式
+
+![](./uva324-3.png)
+
+### 输入输出样例 #1
+
+![](./uva324-4.png)
+
+### Solution
+#### 1. 题意
+- 输入多组数据；
+- 每组数据输入整数 $n(n<366)$，输出 $n!$ 中，数字 $0\sim9$ 出现的频次。输入 $0$ 表示结束。
+
+#### 2. 分析
+典型的高精度问题，可以用 Java 的 BigInteger 解决。首先利用 BigInteger 计算出 $1\sim366$ 的阶乘的值，然后调用其 ToString 方法转化为字符串，统计每个数字字符出现的频次，记录在一个数组中。然后针对每次查询，用 $O(1)$ 的复杂度完成查询输出即可。
+
+唯一需要注意的是控制输出格式。
+
+#### 3. 代码
+```java
+import java.math.*;
+import java.util.*;
+public class Main
+{
+    static int[][] cnt = new int[375][12];
+    public static void init()
+    {
+        BigInteger initval = new BigInteger("1");
+        for(int i=1;i<=370;i+=1)
+        {
+            initval = initval.multiply(BigInteger.valueOf(i));
+            String str = initval.toString();
+            for(int j=0;j<str.length();j+=1) cnt[i][str.charAt(j)-48] += 1;
+        }
+    }
+
+    public static void main(String[] args)
+    {
+        init();
+        Scanner cin = new Scanner(System.in);
+        while(true)
+        {
+            int n = cin.nextInt();
+            if(n == 0) return;
+            System.out.println(n + "! --");
+            for(int i=0;i<=4;i+=1) System.out.print("   (" + i + ")" + String.format("%5d", cnt[n][i]));
+            System.out.println();
+            for(int i=5;i<=9;i+=1) System.out.print("   (" + i + ")" + String.format("%5d", cnt[n][i]));
+            System.out.println();
+        }
+    }
+}
+```

@@ -1,0 +1,116 @@
+---
+title: UVA619 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, Java]
+---
+
+## UVA619 Numerically Speaking
+
+### 题目描述
+
+Link: [https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=8&page=show_problem&problem=560](https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=8&page=show_problem&problem=560)
+
+[PDF](https://uva.onlinejudge.org/external/6/p619.pdf)
+
+![](./uva619-1.png)
+
+### 输入格式
+
+![](./uva619-2.png)
+
+### 输出格式
+
+![](./uva619-3.png)
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+29697684282993
+transcendental
+28011622636823854456520
+computationally
+zzzzzzzzzzzzzzzzzzzz
+*
+```
+
+#### 输出 #1
+
+```
+elementary              29,697,684,282,993
+transcendental          51,346,529,199,396,181,750
+prestidigitation        28,011,622,636,823,854,456,520
+computationally         232,049,592,627,851,629,097
+zzzzzzzzzzzzzzzzzzzz    20,725,274,851,017,785,518,433,805,270
+```
+
+---
+## Solution
+### 1. 题意
+输入多组数据，用星号表示输入结束，每一组数据中：
+- 输入一个整数或者一个字母字符串。
+- 如果输入数字，则按照类似于 Excel 的方式转化为相应的小写字母串（请参考 [CF1B - SpreadSheets](https://www.luogu.com.cn/problem/CF1B)）。$\texttt{a}\sim\texttt{z}$ 对应 $1\sim26$，随后 $\texttt{aa}$ 就表示 $27$，到达 $\texttt{az}(=52)$ 后的下一个是 $\texttt{ba}(=53)$，到达 $\texttt{zz}(=702)$ 后，下一个是 $\texttt{aaa}(=703)$，以此类推）。
+- 如果输入字母，即为上述过程的逆过程，将其按照相应的规则转化为十进制整数输出。
+
+### 2. 分析
+
+虽然题目的描述乍一看上去就是 $26$ 进制，但是计算过程和 $26$ 进制存在微小的区别。因为 $26$ 进制下的 $\texttt{a}\sim\texttt{z}$ 表示的值是 $0\sim25$。由于没有用于表示 $0$ 的字母，因此对十进制数进行转化的过程中，如果数值对 $26$ 求余的结果为 $0$，应当输出 $\texttt{z}$。
+
+同样的，将字母转化为十进制数时，也需要对此进行特殊处理。逆过程比较简单，重复“乘 $26$ 然后加上尾数”的过程即可。
+
+### 3. 代码实现
+
+**代码实现的要点如下：**
+1. 由于十进制值可能很大，这里我们使用 Java 的 BigInteger。
+2. 由于单词需要以 $22$ 个字符的宽度左对齐输出，右侧用空格补齐，应当使用格式字符串 `%-22s`。
+3. 输出十进制数需要每三位一个逗号，可以利用 DecimalFormat 来控制格式。
+```java
+import java.text.DecimalFormat;
+import java.util.*;
+import java.math.*;
+
+public class Main
+{
+    public static String convertToExcelColumn(BigInteger number) {
+        StringBuilder column = new StringBuilder();
+        while (number.compareTo(BigInteger.valueOf(0)) > 0)
+        {
+            int remainder = (number.subtract(BigInteger.valueOf(1))).mod(BigInteger.valueOf(26)).intValue();
+            column.insert(0, (char) (remainder + 'a'));
+            number = (number.subtract(BigInteger.valueOf(1))).divide(BigInteger.valueOf(26));
+        }
+        return column.toString();
+    }
+
+    public static String addCommas(BigInteger number) {
+        DecimalFormat df = new DecimalFormat("#,###");
+        return df.format(number);
+    }
+
+    public static void main(String[] args)
+    {
+        Scanner cin = new Scanner(System.in);
+        while(true)
+        {
+            String line = cin.nextLine();
+            if (line.charAt(0) == '*') return;
+            if (line.charAt(0) >= '0' && line.charAt(0) <= '9')
+            {
+                String letters = convertToExcelColumn(new BigInteger(line));
+                System.out.println(String.format("%-22s", letters) + addCommas(new BigInteger(line)));
+            }
+            else if(line.charAt(0) >= 'a' && line.charAt(0) <= 'z')
+            {
+                int t = line.length();
+                BigInteger tot = BigInteger.valueOf(0);
+                for(int i=0;i<t;i+=1)
+                {
+                    tot = tot.multiply(BigInteger.valueOf(26)).add(BigInteger.valueOf(line.charAt(i) - 96));
+                }
+                System.out.println(String.format("%-22s", line) + addCommas(tot));
+            }
+        }
+    }
+}
+```

@@ -1,0 +1,907 @@
+---
+title: 专题 1
+authors: [0xac3375]
+tags: [Csharp, 编译原理, 信息可视化, 用户界面, ui] 
+---
+
+## 词法分析程序设计原理与实现
+
+### 1. 知识要点
+- 源程序输入与词法分析程序输出的基本方法；
+- 正则文法及其状态转换图的基本概念，正则表达式及有限自动机的基本概念；
+- 正规文法构造相应的状态转换图的基本方法；
+- 正则表达式构造有限自动机的基本方法及不确定有限自动机确定化的基本方法；
+- 词法分析程序的设计与编写。
+	
+### 2. 目标任务
+1. 以下为正则文法所描述的C语言子集单词符号的示例，请补充单词符号： `++`，`--`， `>>`,  `<<`, `+=` , `-=` ,`*=`, `/=` ，`&&`（逻辑与），`||`（逻辑或），`!`（逻辑非）等等，给出补充后描述C语言子集单词符号的正则文法，设计并实现其词法分析程序。
+2. 以下文法为左线性正则文法：
+```plain
+<标识符> → 字母︱ <标识符>字母︱ <标识符>数字
+<无符号整数> → 数字︱ <无符号整数>数字
+<单字符分界符> → + ︱－ ︱* ︱；︱, ︱(︱) ︱{︱}
+<双字符分界符> → <大于> =︱<小于> =︱<小于> >︱<感叹号> =︱<等于> =︱<斜竖>* 
+<小于> → <
+<等于> → = 
+<大于> → >      
+<斜竖> → /   
+<感叹号> → !
+```
+
+3. 该语言的保留字 ：`void`、`int`、`float`、`double`、`if`、`else`、`for`、`do`、`while` 等等（也可补充）。
+
+### 3. 设计说明
+1. 可将该语言设计成大小写不敏感，也可设计成大小写敏感，用户定义的标识符最长不超过32个字符；
+2. 字母为 a-z A-Z，数字为 0-9；
+3. 可以对上述文法进行扩充和改造；
+4. `/*……*/` 和 `//` (一行内) 为程序的注释部分。
+### 4. 设计要求
+1. 给出各单词符号的类别编码；
+2. 词法分析程序应能发现输入串中的错误；
+3. 词法分析作为单独一遍编写，词法分析结果为二元式序列组成的中间文件；
+4. 设计至少4个测试用例（尽可能完备），并给出测试结果。
+### 5. 任务分析
+重点解决正则文法到状态转换图的转化问题，词法分析程序的实现。
+
+---
+
+## 分析、设计与实现
+
+### 1. 符号的分类和符号字典
+一般而言，对于C++语言（以及其他多种高级程序语言），程序代码中的各种符号通常可以分为下面几类：
+1. **各种运算符**
+	加减乘除、大于小于等于…；
+2. **基础数据类型关键字**
+	可用于声明变量，也可用于强制类型转化，例如 `char`，`int`，`float`，`long`，`double` 等；
+3. **控制关键字**
+	用于控制和描述程序执行的顺序和流程，包括 `for`，`while`，`switch`，`goto` 等；
+4. **用户标识符**
+	自定义的变量、自定义的数据类型等；
+5. **分隔符**
+	包括花括号、逗号、分号等，用于分割语句和参数的符号，一般不参与数学运算，也不将其视为运算符；
+6. **字面常量**
+	无需赋值给变量，能够直接被人类读取的常量，包括数值字面常量和C风格字符串），例如 `int x = 140` 中的 `140` 就是整数字面常量，`std::string s = "hello"`的 `"hello"`等；
+7. **特殊符号**
+	在程序中会被经常使用，但是并不属于前面几种类型的关键字，例如new、C++的`delete` 和 `nullptr`、Java 和 C# 的 `null` 等以及标识 C++ 程序入口点的 `main`（虽然不属于关键字，但是对于程序的运行而言是不可或缺的）；
+8. **面向对象专用**
+	包括 `public/protected/private` 三种访问控制符，以及类内部用于声明抽象方法的 `virtual`（C++）、`abstract`（Java/C#）等；
+
+由于要为传入的代码生成二元式（也即形如 `<符号，类别（类别编号）>` 的二元组，如 `<14，整数>`），因此需要利用一个指针扫描整个代码文件（将整个代码当做一个字符串进行扫描）。
+
+为了判断是否是关键字，我们考虑先将所有的关键字、特殊符号和运算符全部存放在字典容器中，供分析器在分析过程中根据当前扫描到的内容查阅。如果当前扫描的内容包含在字典中，证明这个符号是一个关键字或运算符，否则一律视为用户标识符。
+
+```csharp
+//基础数据类型
+static readonly Dictionary<string, int> basic_type = new Dictionary<string, int> {
+    {"void", 0}, {"char", 1}, {"uchar", -1}, {"short", 2}, ...};
+// 关键字
+static readonly Dictionary<string, int> keywords = new Dictionary<string, int> {
+    {"auto", 21}, {"break", 22}, {"case", 23}, {"continue", 24}, {"default", 25}, {"do", 26}, ... };
+// 运算符
+static readonly Dictionary<string, int> operators = new Dictionary<string, int> {
+    {"=", 79}, {"+", 41}, {"-", 42}, {"*", 43}, {"/", 44}, {"%", 45}, {"&", 46}, {"|", 47}, {"^", 48}, 
+{"~", 49}, {"<<", 50},...};
+// 分隔符
+static readonly Dictionary<string, int> seperators = new Dictionary<string, int> {
+    {" ", 80}, {"\r", 80}, {"\n", 80}, {"\t", 80}, {"{", 81}, {"}", 82}, {";", 83}, {",", 84}, 
+{"\"", 85}, {"\'", 86}, {":", 87} };
+// 特殊关键字、特殊符号
+static readonly Dictionary<string, int> special = new Dictionary<string, int> {
+    {"main", 101}, {"nullptr", 102}, {"NULL", 102}, {"new", 103}, {"delete", 104} };
+// 用户定义的符号，包括数值字面量、字符常量、C风格字符串、注释和用户定义的变量等
+static readonly Dictionary<string, int> user_defined = new Dictionary<string, int> {
+    {"numerical value instance", 201}, {"(u)char instance", 202}, {"c-style string", 203}, 
+{"user identifier", 204}, {"comment", 205} };
+// 预处理指令
+static readonly Dictionary<string, int> preprocessing = new Dictionary<string, int> {
+    {"#include", 301}, {"#define", 302}, {"#undef", 303}, {"#if", 304}, ... };
+// 面向对象关键字
+static readonly Dictionary<string, int> object_oriented = new Dictionary<string, int> {
+    {"class", 401}, {"struct", 402}, {"union", 403}, {"enum", 404}, {"typedef", 405},... };
+
+```
+
+由于上面的这些类型每一个都有其唯一的类别标号，因此将这几个字典合并起来就是总体的表格。根据需要，由于需要检定每一个扫描到的符号的类别，因此这里我们可以定义一个符号类 `class Token`，包含这个标识符的类别、长度、属性等信息。每当提取到一个完整的符号，就以此构造一个 `Token` 对象，存入列表即可。
+
+一个完整的符号是指，对于某个字符（或者这个字符连同后面若干字符构成的串），读到此处已经能够确定类型时，扫描到的串。例如读取到一个小于号，则需要再读取一个或两个字符以判断这个小于号到底是小于号本身，还是小于等于或者左移运算符的一部分，在不能确定具体是哪种情况前，这个符号就是不完整的。
+
+### 2. 特殊约定
+为简明起见，本实验的词法分析器我们作以下约定：
+
+1. 程序的注释**一律只使用单行注释**（多行的注释可以通过使用多条单行注释实现）。在某一行内，`//` 及其后的内容全部视为注释；
+2. 各种括号全部视为分隔符处理；
+3. 代码中不会出现将**大于号和小于号当做尖括号使用**的模板类；
+4. 没有出现在关键字列表里的符号全部视为用户自定义的标识符；
+
+### 3. 详细分析
+接下来是每种类型的分析方法。
+
+#### （1）运算符
+C 语言（以及其他高级程序语言的）运算符一般由 1~3 个符号构成，单符号运算符一般包括赋值、加减乘除、取非、大于、小于、取地址、按位运算符（`+`，`-`，`*`，`/`,`!`，`&`），双符号运算符一般包括大于等于、小于等于、不等于、左移和右移运算符（`==`、`!=`、`<=`、`>=`、`<<`、`>>`），三符号运算符一般只包括移位赋值运算符（`<<=`、`>>=`）。
+
+当读取到一个非字母、数字也不为括号（圆括号/方括号/花括号，虽然方括号一般认为是下标运算符，本当属于这一范畴，但是为简明起见，这里将其视为分隔符）的符号时进入这个分支，根据这个符号读取其后的1个或多个符号，需要分类讨论，具体如下：
+-	大于号：根据其后的符号，包含这个大于号的 token 可能是大于、大于等于、右移、右移赋值；
+-	小于号：根据其后的符号，包含这个小于号的 token 可能是小于、小于等于、左移、左移赋值；
+-	等于号：根据其后的符号，包含这个等于号的 token 可能是判断等于（`==`），赋值符号。如果是 C# 的编译器，也可能是 lambda 表达式运算符/函数返回运算符（`=>`）；
+-	加减：根据其后的符号，包含这个符号的token可能是二元加减运算符/加赋值/减赋值/自增/自减（`+`，`-`，`+=`，`-=`，`++`，`--`）。特别的，对于减号，如果其后是大于号，则为箭头运算符（在 C++ 中，使用指针访问类类型的成员需要使用此运算符）；
+-	乘号（星号）：可以是指针运算符，也可以是二元乘法运算或者乘赋值；
+-	除号（斜杠）：可以当做除法运算符和除赋值运算符。特别的，如果出现连续两个除号，那么从这里开始，本行剩余的内容全部视为注释。
+-	按位与/按位或运算符：根据其后的符号，可以是与赋值、或赋值、二元按位与/按位或，也可以用连续两个符号表示逻辑与/逻辑或；
+-	……
+
+#### （2）用户标识符/关键字
+当读取到一个字母时进入这一分支，读取这个字母继续读取后面的字符，直到读取到一个非字母非数字字符，然后将读取到的内容判断其是否出现在关键字列表中，据此判断是关键字还是用户标识符。
+
+#### （3）数值字面常量
+在没有读取到字母的情况下读取到数字/小数点时进入这一分支，持续读取其后的内容，直到读取到一个非数字/非小数点字符位置，则读取的部分可能是一个数值字面常量。利用C#内置的TryParse方法判断这部分是否是一个合法的数值字面量，如果合法，则将其归类为数值字面常量，否则抛出异常。
+
+#### （4）C 风格字符串/字符常量
+
+读取到一个引号时进入这一分支，从这个引号开始直到同行的另一个引号为止的部分全部属于这个字符串。如果同行没有引号与之配对，则需要抛出异常；
+
+### 4. 图形界面设计
+
+这里我们使用 C# 提供的 WinForm 框架来构建用户界面。将待分析的程序代码输入在文本框（`TextBox`）中，然后文本框中的代码文本进行分析，将分析结果以表格的形式（每一列分别包含标识符、类别、长度、位置等信息）呈现表格控件（`DataGridView`）中即可。
+
+### 5. 代码
+
+本程序使用 Visual Studio 2022 编译。
+
+C# 环境为 .NET 7.0
+
+#### Form1.Designer.cs
+
+```csharp
+namespace Task1_LexicalAnalyzer
+{
+    partial class Analyzer
+    {
+        /// <summary>
+        ///  Required designer variable.
+        /// </summary>
+        private System.ComponentModel.IContainer components = null;
+
+        /// <summary>
+        ///  Clean up any resources being used.
+        /// </summary>
+        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && (components != null))
+            {
+                components.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+
+        #region Windows Form Designer generated code
+
+        /// <summary>
+        ///  Required method for Designer support - do not modify
+        ///  the contents of this method with the code editor.
+        /// </summary>
+        private void InitializeComponent()
+        {
+            CodeArea = new TextBox();
+            Results = new TabControl();
+            CodePage = new TabPage();
+            ResultPage = new TabPage();
+            AnalysisResult = new DataGridView();
+            InfoPage = new TabPage();
+            Legend = new DataGridView();
+            AnalysisButton = new Button();
+            ResetButton = new Button();
+            AuthorInfo = new Label();
+            Results.SuspendLayout();
+            CodePage.SuspendLayout();
+            ResultPage.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)AnalysisResult).BeginInit();
+            InfoPage.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)Legend).BeginInit();
+            SuspendLayout();
+            // 
+            // CodeArea
+            // 
+            CodeArea.Font = new Font("Consolas-with-Yahei", 10F, FontStyle.Regular, GraphicsUnit.Point);
+            CodeArea.Location = new Point(6, 6);
+            CodeArea.Multiline = true;
+            CodeArea.Name = "CodeArea";
+            CodeArea.ScrollBars = ScrollBars.Both;
+            CodeArea.Size = new Size(1074, 775);
+            CodeArea.TabIndex = 0;
+            // 
+            // Results
+            // 
+            Results.Controls.Add(CodePage);
+            Results.Controls.Add(ResultPage);
+            Results.Controls.Add(InfoPage);
+            Results.Font = new Font("Noto Sans", 9.5F, FontStyle.Regular, GraphicsUnit.Point);
+            Results.Location = new Point(12, 12);
+            Results.Name = "Results";
+            Results.SelectedIndex = 0;
+            Results.Size = new Size(1094, 826);
+            Results.TabIndex = 1;
+            // 
+            // CodePage
+            // 
+            CodePage.Controls.Add(CodeArea);
+            CodePage.Location = new Point(4, 35);
+            CodePage.Name = "CodePage";
+            CodePage.Padding = new Padding(3);
+            CodePage.Size = new Size(1086, 787);
+            CodePage.TabIndex = 2;
+            CodePage.Text = "Code";
+            CodePage.UseVisualStyleBackColor = true;
+            // 
+            // ResultPage
+            // 
+            ResultPage.Controls.Add(AnalysisResult);
+            ResultPage.Location = new Point(4, 35);
+            ResultPage.Name = "ResultPage";
+            ResultPage.Padding = new Padding(3);
+            ResultPage.Size = new Size(1086, 787);
+            ResultPage.TabIndex = 0;
+            ResultPage.Text = "Analysis Result";
+            ResultPage.UseVisualStyleBackColor = true;
+            // 
+            // AnalysisResult
+            // 
+            AnalysisResult.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            AnalysisResult.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            AnalysisResult.Location = new Point(6, 6);
+            AnalysisResult.Name = "AnalysisResult";
+            AnalysisResult.RowHeadersWidth = 62;
+            AnalysisResult.RowTemplate.Height = 32;
+            AnalysisResult.Size = new Size(1074, 772);
+            AnalysisResult.TabIndex = 0;
+            // 
+            // InfoPage
+            // 
+            InfoPage.Controls.Add(Legend);
+            InfoPage.Location = new Point(4, 35);
+            InfoPage.Name = "InfoPage";
+            InfoPage.Padding = new Padding(3);
+            InfoPage.Size = new Size(1086, 787);
+            InfoPage.TabIndex = 1;
+            InfoPage.Text = "Dictionary";
+            InfoPage.UseVisualStyleBackColor = true;
+            // 
+            // Legend
+            // 
+            Legend.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            Legend.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            Legend.Location = new Point(6, 6);
+            Legend.Name = "Legend";
+            Legend.RowHeadersWidth = 62;
+            Legend.RowTemplate.Height = 32;
+            Legend.Size = new Size(1074, 772);
+            Legend.TabIndex = 0;
+            // 
+            // AnalysisButton
+            // 
+            AnalysisButton.Font = new Font("Noto Sans", 9.5F, FontStyle.Regular, GraphicsUnit.Point);
+            AnalysisButton.Location = new Point(270, 850);
+            AnalysisButton.Name = "AnalysisButton";
+            AnalysisButton.Size = new Size(220, 55);
+            AnalysisButton.TabIndex = 3;
+            AnalysisButton.Text = "Analysis";
+            AnalysisButton.UseVisualStyleBackColor = true;
+            AnalysisButton.Click += AnalyzeClick;
+            // 
+            // ResetButton
+            // 
+            ResetButton.Font = new Font("Noto Sans", 9.5F, FontStyle.Regular, GraphicsUnit.Point);
+            ResetButton.Location = new Point(615, 850);
+            ResetButton.Name = "ResetButton";
+            ResetButton.Size = new Size(220, 55);
+            ResetButton.TabIndex = 3;
+            ResetButton.Text = "Reset";
+            ResetButton.UseVisualStyleBackColor = true;
+            ResetButton.Click += ResetClick;
+            // 
+            // AuthorInfo
+            // 
+            AuthorInfo.AutoSize = true;
+            AuthorInfo.Font = new Font("Noto Sans", 9.5F, FontStyle.Regular, GraphicsUnit.Point);
+            AuthorInfo.Location = new Point(917, 889);
+            AuthorInfo.Name = "AuthorInfo";
+            AuthorInfo.Size = new Size(189, 26);
+            AuthorInfo.TabIndex = 4;
+            AuthorInfo.Text = "Author: 0x00AC3375";
+            // 
+            // Analyzer
+            // 
+            AutoScaleDimensions = new SizeF(11F, 24F);
+            AutoScaleMode = AutoScaleMode.Font;
+            ClientSize = new Size(1118, 924);
+            Controls.Add(AuthorInfo);
+            Controls.Add(ResetButton);
+            Controls.Add(AnalysisButton);
+            Controls.Add(Results);
+            MaximumSize = new Size(1140, 980);
+            MinimumSize = new Size(1140, 980);
+            Name = "Analyzer";
+            Text = "Task#1 - Analyzer";
+            Results.ResumeLayout(false);
+            CodePage.ResumeLayout(false);
+            CodePage.PerformLayout();
+            ResultPage.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)AnalysisResult).EndInit();
+            InfoPage.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)Legend).EndInit();
+            ResumeLayout(false);
+            PerformLayout();
+        }
+
+        #endregion
+
+        private TextBox CodeArea;
+        private TabControl Results;
+        private TabPage ResultPage;
+        private TabPage InfoPage;
+        private DataGridView AnalysisResult;
+        private DataGridView Legend;
+        private Button AnalysisButton;
+        private Button ResetButton;
+        private TabPage CodePage;
+        private Label AuthorInfo;
+    }
+}
+```
+
+#### Form1.cs
+
+```csharp
+using System.Globalization;
+
+namespace Task1_LexicalAnalyzer
+{
+    public partial class Analyzer : Form
+    {
+        public Analyzer()
+        {
+            InitializeComponent();
+            all_symbols = new(){
+                {"\n",80},{"\r",80},{"\t",80},{"!",60}, {"!=",53},{"\"",85},{"#define",302},{"#elif",308},{"#else",307},
+                {"#endif",309},{"#error",310},{"#if",304},{"#ifdef",305},{"#ifndef",306},{"#include",301},{"#line",312},{"#pragma",311},
+                {"#undef",303},{"#warning",313},{"%",45},{"%=",76},{"&",46},{"&&",58},{"&=",74},{"'",86},{"(",63},{"(u)char instance",202},
+                {")",64},{"*",43},{"*=",71},{"+",41},{"++",61},{"+=",69},{",",84},{"-",42},{"--",62},{"-=",70},{".",67},{".^",68},{"/",44},
+                {"/=",72},{":",87},{";",83},{"<",54},{"<<",50},{"<<=",78},{"<=",55},{"=",79},{"==",52},{">",56},{">=",57},{">>",51},
+                {">>=",77},{"NULL",102},{"[",65},{"]",66},{"^",48},{"^=",75},{"abstract",421},{"auto",21},{"break",22},
+                {"c-style string",203},{"case",23},{"char",1},{"class",401},{"continue",24},{"default",25},{"delegate",419},
+                {"delete",104},{"do",26},{"double",12},{"else",28},{"enum",29},{"extern",30},{"final",415},{"float",11},{"for",31},
+                {"friend",412},{"goto",32},{"if",33},{"inline",34},{"int",3},{"ldouble",13},{"long",4},{"main",101},{"mutable",411},
+                {"namespace",406},{"new",103},{"nullptr",102},{"numerical value instance",201},{"override",414},{"partial",420},
+                {"private",416},{"protected",417},{"public",418},{"return",35},{"short",2},{"sizeof",36},{"static",37},{"struct",38},
+                {"switch",39},{"template",408},{"throw",20},{"typedef",40},{"uchar",-1},{"uint",-3},{"ulong",-4},{"union",41},
+                {"user identifier",204}, {"comment", 205}, {"ushort",-2},{"using",407},{"virtual",413},{"void",0},{"{",81},{"|",47},{"|=",73},
+                {"||",59}, {"}",82},{"~",49}};
+            Legend.Columns.Add("Symbol", "Symbol");
+            Legend.Columns.Add("Category", "Category");
+            Legend.Columns.Add("Code", "Code");
+            foreach (var kvp in basic_type) Legend.Rows.Add(new string[] { kvp.Key, "Basic Type", kvp.Value.ToString() });
+            foreach (var kvp in keywords) Legend.Rows.Add(new string[] { kvp.Key, "Controller Keyword", kvp.Value.ToString() });
+            foreach (var kvp in operators) Legend.Rows.Add(new string[] { kvp.Key, "Operator", kvp.Value.ToString() });
+            foreach (var kvp in seperators) Legend.Rows.Add(new string[] { kvp.Key, "Seperator", kvp.Value.ToString() });
+            foreach (var kvp in special) Legend.Rows.Add(new string[] { kvp.Key, "Special", kvp.Value.ToString() });
+            foreach (var kvp in user_defined) Legend.Rows.Add(new string[] { kvp.Key, "User identifier", kvp.Value.ToString() });
+            foreach (var kvp in preprocessing) Legend.Rows.Add(new string[] { kvp.Key, "Preprocessing", kvp.Value.ToString() });
+            foreach (var kvp in object_oriented) Legend.Rows.Add(new string[] { kvp.Key, "Object Oriented", kvp.Value.ToString() });
+            AnalysisResult.Columns.Add("Token", "Token");
+            AnalysisResult.Columns.Add("Line", "Line");
+            AnalysisResult.Columns.Add("Column", "Column");
+            AnalysisResult.Columns.Add("Length", "Identifier Length");
+            AnalysisResult.Columns.Add("Category", "Category");
+            AnalysisResult.Columns.Add("ID Number", "ID Number");
+            ShowIndex(Legend);
+            CodeArea.Text = "int main()\r\n{\r\n  int a, b;\r\n  scanf(\"%d%d\", &a, &b);\r\n  printf(\"%d\", a + b);\r\n  return 0;\r\n}";
+        }
+
+        static readonly Dictionary<string, int> basic_type = new Dictionary<string, int> {
+            {"void", 0}, {"char", 1}, {"uchar", -1}, {"short", 2}, {"ushort", -2}, {"int", 3}, {"uint", -3}, {"long", 4}, {"ulong", -4},
+            {"float", 11}, {"double", 12}, {"ldouble", 13} };
+
+        static readonly Dictionary<string, int> keywords = new Dictionary<string, int> {
+            {"auto", 21}, {"break", 22}, {"case", 23}, {"continue", 24}, {"default", 25}, {"do", 26}, {"union", 41}, {"else", 28},
+            {"extern", 30}, {"for", 31}, {"goto", 32}, {"if", 33}, {"inline", 34}, {"return", 35}, {"sizeof", 36},
+            {"static", 37}, {"struct", 38}, {"switch", 29}, {"throw", 20} };
+
+        static readonly Dictionary<string, int> operators = new Dictionary<string, int> {
+            {"=", 79}, {"+", 41}, {"-", 42}, {"*", 43}, {"/", 44}, {"%", 45}, {"&", 46}, {"|", 47}, {"^", 48}, {"~", 49}, {"<<", 50},
+            {">>", 51}, {"==", 52}, {"!=", 53}, {"<", 54}, {"<=", 55}, {">", 56}, {">=", 57}, {"&&", 58}, {"||", 59}, {"!", 60},
+            {"++", 61}, {"--", 62}, {"(", 63}, {")", 64}, {"[", 65}, {"]", 66}, {".", 67}, {".^", 68}, {"+=", 69}, {"-=", 70}, {"*=", 71},
+            {"/=", 72}, {"|=", 73}, {"&=", 74}, {"^=", 75}, {"%=", 76}, {">>=", 77}, {"<<=", 78} };
+
+        static readonly Dictionary<string, int> seperators = new Dictionary<string, int> {
+            {" ", 80}, {"\r", 80}, {"\n", 80}, {"\t", 80}, {"{", 81}, {"}", 82}, {";", 83}, {",", 84}, {"\"", 85}, {"\'", 86}, {":", 87} };
+
+        static readonly Dictionary<string, int> special = new Dictionary<string, int> {
+            {"main", 101}, {"nullptr", 102}, {"NULL", 102}, {"new", 103}, {"delete", 104} };
+
+        static readonly Dictionary<string, int> user_defined = new Dictionary<string, int> {
+            {"numerical value instance", 201}, {"(u)char instance", 202}, {"c-style string", 203}, {"user identifier", 204},
+            {"comment", 205} };
+
+        static readonly Dictionary<string, int> preprocessing = new Dictionary<string, int> {
+            {"#include", 301}, {"#define", 302}, {"#undef", 303}, {"#if", 304}, {"#ifdef", 305}, {"#ifndef", 306}, {"#else", 307}, {"#elif", 308},
+            {"#endif", 309}, {"#error", 310}, {"#pragma", 311}, {"#line", 312}, {"#warning", 313} };
+
+        static readonly Dictionary<string, int> object_oriented = new Dictionary<string, int> {
+            {"class", 401}, {"struct", 402}, {"union", 403}, {"enum", 404}, {"typedef", 405}, {"namespace", 406}, {"using", 407},
+            {"template", 408}, {"extern", 409}, {"static", 410}, {"mutable", 411}, {"friend", 412}, {"virtual", 413}, {"override", 414},
+            {"final", 415}, {"private", 416}, {"protected", 417}, {"public", 418}, {"delegate", 419}, {"partial", 420}, {"abstract", 421} };
+
+
+        static Dictionary<string, int> all_symbols = new Dictionary<string, int>();
+
+        class Token
+        {
+            public string type() { return tokentype; }
+            public string Type { get { return tokentype; } }
+            public string content() { return contents; }
+            public string Content { get { return contents; } }
+            public string code()
+            {
+                if (all_symbols.ContainsKey(contents)) return all_symbols[contents].ToString();
+                else if (all_symbols.ContainsKey(tokentype)) return all_symbols[tokentype].ToString();
+                else return "???";
+            }
+            public int length() { return contents.Length; }
+            public int Length { get { return contents.Length; } }
+            public int pos() { return position; }
+            public int Position { get { return position; } }
+            public int ln() { return line; }
+            public int Line { get { return line; } }
+            public string substr(int start = 0, int count = int.MaxValue) { return contents.Substring(start, count); }
+            public static int column_width() { return max_item_len + 2; }
+            public Token(string contents, int position, int line)
+            {
+                this.contents = contents;
+                this.position = position;
+                this.line = line;
+                if (all_symbols.ContainsKey(contents))
+                {
+                    this.contents = contents;
+                    if (all_symbols[contents] <= 19) tokentype = "basic typename";
+                    else if (all_symbols[contents] <= 39) tokentype = "keyword";
+                    else if (all_symbols[contents] <= 79) tokentype = "operator";
+                    else if (all_symbols[contents] <= 90) tokentype = "seperator";
+                    else if (all_symbols[contents] <= 199) tokentype = "special";
+                    else if (all_symbols[contents] >= 301 && all_symbols[contents] <= 399) tokentype = "preprocessing";
+                    else if (all_symbols[contents] >= 401 && all_symbols[contents] <= 499) tokentype = "object oriented";
+                    else tokentype = "unknown";
+                }
+                else if (contents[..2] == "//") tokentype = "comment";
+                else tokentype = "user idenfitier";
+            }
+
+            public Token(char c, int position, int line)
+            {
+                this.position = position;
+                this.contents = c.ToString();
+                if (char.IsLetter(c)) tokentype = "user identifier";
+                else if (char.IsDigit(c)) tokentype = "numerical value instance";
+                else tokentype = "seperator";
+                this.line = line;
+            }
+
+            public Token(string contents, string type, int position, int line)
+            {
+                this.contents = contents;
+                this.position = position;
+                this.line = line;
+                tokentype = type;
+            }
+
+            public Token(Token t)
+            {
+                contents = t.contents;
+                tokentype = t.tokentype;
+                position = t.position;
+                line = t.line;
+            }
+
+            protected string contents;
+            protected string tokentype;
+            protected int position;
+            protected int line;
+            private static readonly int max_item_len = 40;
+        }
+
+        static List<Token> tokens = new List<Token>();
+
+        static void analyze(string block, int current_line)
+        {
+            int current = 0, current_status = 70;
+            string current_token;
+
+            while (current < block.Length)
+            {
+                current_token = "";
+                while (char.IsWhiteSpace(block[current]))
+                {
+                    current++;
+                }
+                if (char.IsDigit(block[current]))
+                {
+                    while (char.IsDigit(block[current]) || block[current] == '.' || char.IsLetter(block[current]))
+                    {
+                        current_token += block[current];
+                        current++;
+                    }
+                    try
+                    {
+                        double value = double.Parse(current_token, CultureInfo.InvariantCulture);
+                        tokens.Add(new Token(current_token, "numerical value instance", current, current_line));
+                    }
+                    catch (FormatException)
+                    {
+                        tokens.Add(new Token(current_token, "invalid identifier", current, current_line));
+                        MessageBox.Show($"Invalid numerical number at line {current_line}, position {current}: " + current_token, 
+                            "Task #1 - Analyzer", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
+                }
+                else if (char.IsLetter(block[current]) || block[current] == '_')
+                {
+                    current_token = "";
+                    while (char.IsLetter(block[current]) || char.IsDigit(block[current]) || block[current] == '_')
+                    {
+                        current_token += block[current];
+                        current++;
+                    }
+                    if (all_symbols.ContainsKey(current_token)) tokens.Add(new Token(current_token, current, current_line));
+                    else tokens.Add(new Token(current_token, "user identifier", current, current_line));
+                }
+                else if (char.IsWhiteSpace(block[current])) continue;
+                else
+                {
+                    current_token = "";
+                    switch (block[current])
+                    {
+                        case '+':
+                            if (block[current + 1] == '=')
+                            {
+                                current += 2;
+                                tokens.Add(new Token("+=", current, current_line));
+                                current_status = all_symbols["+="];
+                            }
+                            else if (block[current + 1] == '+')
+                            {
+                                current += 2;
+                                tokens.Add(new Token("++", current, current_line));
+                                current_status = all_symbols["++"];
+                            }
+                            else
+                            {
+                                current++;
+                                tokens.Add(new Token("+", current, current_line));
+                                current_status = all_symbols["+"];
+                            }
+                            break;
+                        case '-':
+                            if (block[current + 1] == '=')
+                            {
+                                current += 2;
+                                tokens.Add(new Token("-=", current, current_line));
+                                current_status = all_symbols["-="];
+                            }
+                            else if (block[current + 1] == '-')
+                            {
+                                current += 2;
+                                tokens.Add(new Token("--", current, current_line));
+                                current_status = all_symbols["--"];
+                            }
+                            else
+                            {
+                                current++;
+                                tokens.Add(new Token("-", current, current_line));
+                                current_status = all_symbols["-"];
+                            }
+                            break;
+                        case '*':
+                            if (block[current + 1] == '=')
+                            {
+                                current += 2;
+                                tokens.Add(new Token("*=", current, current_line));
+                                current_status = all_symbols["*="];
+                            }
+                            else
+                            {
+                                current++;
+                                tokens.Add(new Token("*", current, current_line));
+                                current_status = all_symbols["*"];
+                            }
+                            break;
+                        case '/':
+                            if (block[current + 1] == '=')
+                            {
+                                current += 2;
+                                tokens.Add(new Token("/=", current, current_line));
+                                current_status = all_symbols["/="];
+                            }
+                            else if (block[current + 1] != '/')
+                            {
+                                current++;
+                                tokens.Add(new Token("/", current, current_line));
+                                current_status = all_symbols["/"];
+                            }
+                            else
+                            {
+                                current_token = "//";
+                                current += 2;
+                                while (current < block.Length && block[current] != '\n')
+                                {
+                                    current_token += block[current];
+                                    current++;
+                                }
+                                tokens.Add(new Token(current_token, current, current_line));
+                            }
+                            break;
+                        case '&':
+                            if (block[current + 1] == '&')
+                            {
+                                current += 2;
+                                tokens.Add(new Token("&&", current, current_line));
+                                current_status = all_symbols["&&"];
+                            }
+                            else if (block[current + 1] == '=')
+                            {
+                                current += 2;
+                                tokens.Add(new Token("&=", current, current_line));
+                                current_status = all_symbols["&="];
+                            }
+                            else
+                            {
+                                current++;
+                                tokens.Add(new Token("&", current, current_line));
+                                current_status = all_symbols["&"];
+                            }
+                            break;
+                        case '|':
+                            if (block[current + 1] == '|')
+                            {
+                                current += 2;
+                                tokens.Add(new Token("||", current, current_line));
+                                current_status = all_symbols["||"];
+                            }
+                            else if (block[current + 1] == '=')
+                            {
+                                current += 2;
+                                tokens.Add(new Token("|=", current, current_line));
+                                current_status = all_symbols["|="];
+                            }
+                            else
+                            {
+                                current++;
+                                tokens.Add(new Token("|", current, current_line));
+                                current_status = all_symbols["|"];
+                            }
+                            break;
+                        case '^':
+                            if (block[current + 1] == '=')
+                            {
+                                current += 2;
+                                tokens.Add(new Token("^=", current, current_line));
+                                current_status = all_symbols["^="];
+                            }
+                            else
+                            {
+                                current++;
+                                tokens.Add(new Token("^", current, current_line));
+                                current_status = all_symbols["^"];
+                            }
+                            break;
+                        case '%':
+                            if (block[current + 1] == '=')
+                            {
+                                current += 2;
+                                tokens.Add(new Token("%=", current, current_line));
+                                current_status = all_symbols["%="];
+                            }
+                            else
+                            {
+                                current++;
+                                tokens.Add(new Token("%", current, current_line));
+                                current_status = all_symbols["%"];
+                            }
+                            break;
+                        case '!':
+                            if (block[current + 1] == '=')
+                            {
+                                current += 2;
+                                tokens.Add(new Token("!=", current, current_line));
+                                current_status = all_symbols["!="];
+                            }
+                            else
+                            {
+                                current++;
+                                tokens.Add(new Token("!", current, current_line));
+                                current_status = all_symbols["!"];
+                            }
+                            break;
+                        case '>':
+                            if (block[current + 1] == '=')
+                            {
+                                current += 2;
+                                tokens.Add(new Token(">=", current, current_line));
+                                current_status = all_symbols[">="];
+                            }
+                            else if (block[current + 1] == '>')
+                            {
+                                if (block[current + 2] == '=')
+                                {
+                                    current += 3;
+                                    tokens.Add(new Token(">>=", current, current_line));
+                                    current_status = all_symbols[">>="];
+                                }
+                                else
+                                {
+                                    current += 2;
+                                    tokens.Add(new Token(">>", current, current_line));
+                                    current_status = all_symbols[">>"];
+                                }
+                            }
+                            else
+                            {
+                                current++;
+                                tokens.Add(new Token(">", current, current_line));
+                                current_status = all_symbols[">"];
+                            }
+                            break;
+                        case '<':
+                            if (block[current + 1] == '=')
+                            {
+                                current += 2;
+                                tokens.Add(new Token("<=", current, current_line));
+                                current_status = all_symbols["<="];
+                            }
+                            else if (block[current + 1] == '<')
+                            {
+                                if (block[current + 2] == '=')
+                                {
+                                    current += 3;
+                                    tokens.Add(new Token("<<=", current, current_line));
+                                    current_status = all_symbols["<<="];
+                                }
+                                else
+                                {
+                                    current += 2;
+                                    tokens.Add(new Token("<<", current, current_line));
+                                }
+                            }
+                            else
+                            {
+                                current += 1;
+                                tokens.Add(new Token("<", current, current_line));
+                                current_status = all_symbols["<"];
+                            }
+                            break;
+                        case '=':
+                            if (block[current + 1] == '=')
+                            {
+                                current += 2;
+                                tokens.Add(new Token("==", current, current_line));
+                                current_status = all_symbols["=="];
+                            }
+                            else
+                            {
+                                current++;
+                                tokens.Add(new Token("=", current, current_line));
+                                current_status = all_symbols["="];
+                            }
+                            break;
+                        case '\'':
+                            if (block[current + 1] == '\\')
+                            {
+                                current_token = block.Substring(current, 4);
+                                current += 4;
+                            }
+                            else
+                            {
+                                current_token = block.Substring(current, 3);
+                                current += 3;
+                            }
+                            tokens.Add(new Token(current_token, "(u)char instance", current, current_line));
+                            break;
+                        case '\"':
+                            current_token += '\"';
+                            current++;
+                            while (current < block.Length && block[current] != '\"' && block[current] != '\n' && current < block.Length)
+                            {
+                                current_token += block.Substring(current, block[current] == '\\' ? 2 : 1);
+                                current += block[current] == '\\' ? 2 : 1;
+                            }
+                            current_token += block[current];
+                            if (current_token[^1] != '\"')
+                            {
+                                MessageBox.Show($"Invalid string instance at line {current_line}, position {current}: " + current_token,
+                                    "Task #1 - Analyzer", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                            }
+                            tokens.Add(new Token(current_token, "c-style string", current, current_line));
+                            current += 1;
+                            break;
+                        case '#':
+                            current++;
+                            current_token = "#";
+                            while (char.IsLetter(block[current]))
+                            {
+                                current_token += block[current];
+                                current++;
+                            }
+                            tokens.Add(new Token(current_token, current, current_line));
+                            while (char.IsWhiteSpace(block[current]) && current < block.Length) current++;
+                            break;
+                        default:
+                            current += 1;
+                            tokens.Add(new Token(block[current - 1], current, current_line));
+                            break;
+                    }
+                }
+            }
+        }
+
+        public void AnalyzeClick(object sender, EventArgs e)
+        {
+            tokens.Clear();
+
+            for (int i = 0; i < CodeArea.Lines.Length; i++) analyze(CodeArea.Lines[i] + "\0", i + 1);
+            foreach (Token tk in tokens)
+            {
+                if (tk.code() == "???") continue;
+                AnalysisResult.Rows.Add(
+                new string[] { tk.content(), tk.ln().ToString(), tk.pos().ToString(), tk.content().Length.ToString(), tk.type(), tk.code().ToString() });
+            }
+            Results.SelectedIndex = 1;
+            ShowIndex(AnalysisResult);
+        }
+
+        public void ResetClick(object sender, EventArgs e)
+        {
+            tokens.Clear();
+            AnalysisResult.Rows.Clear();
+            CodeArea.Text = string.Empty;
+            Results.SelectedIndex = 0;
+        }
+
+        private void ShowIndex(DataGridView dgv)
+        {
+            for (int i = 0; i < dgv.Rows.Count; i++) dgv.Rows[i].HeaderCell.Value = (i + 1).ToString();
+        }
+    }
+}
+```
+
+#### Program.cs
+
+```csharp
+namespace Task1_LexicalAnalyzer
+{
+    internal static class Program
+    {
+        /// <summary>
+        ///  The main entry point for the application.
+        /// </summary>
+        [STAThread]
+        static void Main()
+        {
+            // To customize application configuration such as set high DPI settings or default font,
+            // see https://aka.ms/applicationconfiguration.
+            ApplicationConfiguration.Initialize();
+            Application.Run(new Analyzer());
+        }
+    }
+}
+```
+
+### 6. 程序运行结果
+
+![](./task1-1.png)
+👆代码输入界面
+
+![](./task1-2.png)
+👆解析结果。其中：
+-	第一列的Token是扫描到的符号；
+-	第二列和第三列的 Line，Column 表示这个符号在代码中出现的位置；
+-	第四列的Identifier Length是这个符号的长度；
+-	Category是这个符号的类别，ID Number 就是类别编码。将 Token 和 ID Number 组合起来，就是所求的二元式，此处不再赘述。
+

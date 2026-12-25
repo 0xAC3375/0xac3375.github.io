@@ -1,0 +1,103 @@
+---
+title: UVA496 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, python]
+---
+
+## UVA496 Simply Subsets
+
+### 题目描述
+
+Link: [https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=6&page=show_problem&problem=437](https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=6&page=show_problem&problem=437)
+
+[PDF](https://uva.onlinejudge.org/external/4/p496.pdf)
+
+![](./uva496-1.png)
+
+### 输入格式
+
+![](./uva496-2.png)
+
+### 输出格式
+
+![](./uva496-3.png)
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+55 27
+55 27
+9 24 1995
+9 24
+1 2 3
+1 2 3 4
+1 2 3
+4 5 6
+1 2
+2 3
+```
+
+#### 输出 #1
+
+```
+A equals B
+B is a proper subset of A
+A is a proper subset of B
+A and B are disjoint
+I'm confused!
+```
+## Solution
+### 题意
+
+输入有若干组数据；
+
+每一组数据中：
+
+- 输入包含两行，表示两个整数集合 $A,B$。每一行是若干个空格分割的若干正整数，表示集合的元素；
+
+- 判断 $A$ 和 $B$ 集合的关系（相等、真子集、互不相容等）。
+
+### 分析
+
+由于一行内可以包含任意数量的数，因此使用 C/C++ 语言会比较难处理。注意到 Python 中...
+
+1. 每次执行 `input()` 都会读入一整行内容（可以包含空格）；
+
+2. 对于一个包含空格的字符串，可以用 `split()` 方便的按照空格的位置拆分为子串并转化为列表。 
+
+3. Python 语言自带了集合这种容器，将列表转化为集合，会自动执行去重操作。
+
+4. Python 的集合的交集和并集运算可以使用按位与 `&` 和按位或 `|` 运算符进行（类似于 C++ 的运算符重载）。
+
+因此可以考虑用 Python 求解此题。对于题目描述的情况，按照下面的方法加以判断即可。
+
+| 情况 | 数学表述 | 程序语句 |
+| ----------- | -----------| ----------- |
+| $A$ 和 $B$ 相等 | $A=B$ | `A==B` |
+| $A$ 是 $B$ 的真子集 | $A\cup B=B,A \cap B=A$ | `A\|B==B and A&B==A` |
+| $B$ 是 $A$ 的真子集 | $A\cup B=A,A \cap B=B$ | `A\|B==A and A&B==B` |
+| $A$ 和 $B$ 互不相容 | $A\cap B=\varnothing$ | `A&B==set()` |
+| 其他情况 | - | - |
+
+
+### 代码
+```python
+while(1):
+    try:
+        A=set(input().split())
+        B=set(input().split())
+        
+        if(A==B):print("A equals B")
+        elif(A|B==B and A&B==A):print("A is a proper subset of B")
+        elif(A|B==A and A&B==B):print("B is a proper subset of A")
+        elif(A&B==set()):print("A and B are disjoint")
+        else:print("I\'m confused!")
+        
+    except EOFError:break
+
+```
+
+### 测试结果
+![](./uva496-4.png)

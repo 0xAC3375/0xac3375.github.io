@@ -1,0 +1,92 @@
+---
+title: UVA12114 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, 模拟, C++]
+---
+
+## UVA12114 Bachelor Arithmetic
+
+### 题目描述
+
+Link: [https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=243&page=show_problem&problem=3266](https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=243&page=show_problem&problem=3266)
+
+[PDF](https://uva.onlinejudge.org/external/121/p12114.pdf)
+
+![](./uva12114-1.png)
+
+### 输入格式
+
+![](./uva12114-2.png)
+
+### 输出格式
+
+![](./uva12114-3.png)
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+10 10
+2 3
+3 2
+0 0
+```
+
+#### 输出 #1
+
+```
+Case 1: :-|
+Case 2: :-|
+Case 3: :-(
+```
+
+---
+##  Solution
+### 大致题意
+有 $s$ 名女性和 $b$ 名男性。为简化模型，我们假定：
+- $s<b$ 并且 $b\ne0$ 时，一名男性找到配偶的概率为 $s/b$；
+- 若 $s\ge b$，则概率为 $1$。
+
+综上所述我们定义男性成功找到配偶的概率为 $\min(\dfrac{s}{b},1)$。当有一对男女结婚后，上述概率值会变为 $\min(\dfrac{s-1}{b-1},1)$。题目要求根据概率的变化，输出对应的字符表情。
+
+### 分析
+直接定义函数计算即可。
+在 $b\ne 1$ 时：
+- 如果 $s\ge b$，那么根据糖水不等式，$\dfrac{s}{b}\ge\dfrac{s-1}{b-1}\ge1$，$\min(\dfrac{s}{b},1)=\min(\dfrac{s-1}{b-1},1)=1$，这时概率不发生变化，应当输出 `":-|"`。
+- 如果 $s<b$，便会有 $1>\dfrac{s}{b}\ge\dfrac{s-1}{b-1}$，概率值减小了，输出哭脸 `":-("`。
+
+若 $b=1$，则 $\dfrac{s-1}{b-1}$ 成为一个未定式，应输出 `":-\"`。
+
+根据糖水原理和概率值不超过 $1$ 的基本性质也可知，不存在输出笑脸的情况。
+
+需要注意的是：
+1. 输出反斜杠需要使用两个反斜杠进行转义；
+2. 按照题意输出“Case 多少”并且 C 要**大写**。
+
+### 代码
+```cpp
+#pragma warning(disable:4996)
+#include<cstdio>
+static long long c = 1, s, b;
+double f(int _s, int _b) 
+{ 
+    if ( _s >= _b) return 1;
+    else return 1. * _s / _b; 
+}
+int main()
+{
+    while (1)
+    {
+        scanf("%lld%lld", &b, &s); 
+        if (s == 0 && b == 0) return 0;
+        printf("Case %lld: ", c);
+        if (b == 1) printf(":-\\\n");
+        else if (f(s, b) < f(s - 1, b - 1)) printf(":-)\n");
+        else if (f(s, b) == f(s - 1, b - 1)) printf(":-|\n");
+        else if (f(s, b) > f(s - 1, b - 1)) printf(":-(\n");
+        c += 1;
+    }
+
+}
+```

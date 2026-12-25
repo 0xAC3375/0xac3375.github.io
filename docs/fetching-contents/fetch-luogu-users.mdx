@@ -1,0 +1,197 @@
+---
+title: 爬取洛谷用户 profile
+author: [0x00ac3375]
+tags: [beautifulsoup, python]
+---
+
+使用 Beautifulsoup 4 + curl-cffi 采集洛谷用户资料列表。
+
+::::danger[警告]
+
+The source code below are for **EDUCATIONAL PURPOSES** only. 
+
+Using this code for any **ILLEGAL ACTIVITY** is **PROHIBITED**.
+
+::::
+
+### main.py
+
+```python
+import csv, os, requests, json, datetime, random, time, tqdm, argparse
+from bs4 import BeautifulSoup
+from curl_cffi import requests
+from rich.progress import \
+    Text, Progress, BarColumn, TextColumn, TaskProgressColumn, MofNCompleteColumn, TimeElapsedColumn, TimeRemainingColumn, ProgressColumn
+
+parser = argparse.ArgumentParser()
+
+parser.add_argument("-l", "--left", type = int, help = "The leftmost uid to fetch.", required = True)
+parser.add_argument("-r", "--right", type = int, help = "The rightmost uid to fetch.", required = True)
+parser.add_argument("-s", "--delay-success", type = float, required = False, nargs = 2, default = [2.00, 4.00], \
+                    help = "The delay between requests in seconds when successful.", metavar = ("delay-time-min", "delay-time-max"))
+parser.add_argument("-f", "--delay-fail", type = float, required = False, nargs = 2, default = [1.40, 2.00], \
+                    help = "The delay between requests in seconds when failed.", metavar = ("delay-time-min", "delay-time-max"))
+
+args = parser.parse_args()
+
+if not os.path.exists("./users.csv"):
+    with open("./users.csv", "a", newline = "", encoding = "utf-8") as csvfile:
+        writer = csv.writer(csvfile)
+        writer.writerow([
+            "Uid", "Register time", "Username", "Usercolor", "Ccf level", "Xcpc level", "Following", "Followers", 
+            "Rank", "Passed problems", "Submitted problems", "Elo", 
+            "Gu score", "Gu Social", "Gu Basic", "Gu Contest", "Gu Practice", "Gu Prize", "Prizes", "Fetched on"])
+
+dynamic_referrer = [
+    "https://cn.bing.com/search?q=chen_zhe", "https://cn.bing.com/search?q=luoguP1001", "https://cn.bing.com/search?q=xuruizhe2015",
+    "https://www.google.com/search?q=kkksc03", "https://cn.bing.com/search?q=luogu", "https://cn.bing.com/search?q=yeszy",
+    "https://cn.bing.com/search?q=luoguP1000", "https://cn.bing.com/search?q=Acheron_RBM", "https://www.google.com/search?q=Azure_F",
+    "https://cn.bing.com/search?q=luogu%20ip%20ban", "https://cn.bing.com/search?q=kkksc04", "https://cn.bing.com/search?q=kkksc05",
+    "https://cn.bing.com/search?q=luoguP1002", "https://cn.bing.com/search?q=luoguP1003", "https://cn.bing.com/search?q=luoguP1004",
+    "https://cn.bing.com/search?q=Orange714", "https://cn.bing.com/search?q=luogu%20account%20ban", 
+    "https://cn.bing.com/search?q=luogu%20account%20banned","https://cn.bing.com/search?q=luogu%20account",
+    "https://cn.bing.com/search?q=luogu%20judgement", "https://www.luogu.com.cn/judgement", "https://www.luogu.com.cn/discuss/241461",
+    "https://www.luogu.com.cn/discuss/327478", "https://www.luogu.com.cn/judgement/admins", "https://www.luogu.com.cn/discuss/1316287",
+    "https://cn.bing.com/search?q=luogu%20contest", "https://cn.bing.com/search?q=luogu%20cn", 
+    "https://cn.bing.com/search?q=luogu%20award", "https://www.luogu.com.cn/discuss/1346417", 
+    "https://cn.bing.com/search?q=luogu%20cheating&qs=2", "https://cn.bing.com/search?q=luogu%20cheating&qs=n",
+    "https://www.google.com.search?q=luogu%20cheater&qs=n", "https://www.luogu.com.cn/discuss/1071103",
+    "https://www.google.com.search?q=luogu%20com%cn", "https://cn.bing.com/search?q=EuphoricStar",
+    "https://cn.bing.com/search?q=WorldMachine", "https://www.luogu.com.cn/discuss/174936", "https://www.luogu.com.cn/discuss/434573",
+    "https://www.luogu.com.cn/discuss/445139", "https://www.luogu.com.cn/discuss/539523", "https://www.luogu.com.cn/discuss/552751",
+    "https://www.luogu.com.cn/discuss/554090", "https://www.luogu.com.cn/discuss/561011", "https://www.luogu.com.cn/discuss/565859",
+    "https://www.luogu.com.cn/discuss/624471", "https://www.luogu.com.cn/discuss/658396", "https://www.luogu.com.cn/discuss/661617",
+    "https://www.luogu.com.cn/discuss/741799", "https://www.luogu.com.cn/discuss/761709", "https://www.luogu.com.cn/discuss/786651",
+    "https://www.luogu.com.cn/discuss/796520", "https://www.luogu.com.cn/discuss/820564", "https://www.luogu.com.cn/discuss/824345",
+    "https://www.luogu.com.cn/discuss/830323", "https://www.luogu.com.cn/discuss/873934", "https://www.luogu.com.cn/discuss/875194",
+    "https://www.luogu.com.cn/discuss/883711", "https://www.luogu.com.cn/discuss/927968", "https://www.luogu.com.cn/discuss/1074713",
+    "https://www.luogu.com.cn/discuss/1076792", "https://www.luogu.com.cn/discuss/1138663", "https://www.luogu.com.cn/discuss/1232492",
+    "https://www.luogu.com.cn/discuss/1300596","https://www.zhihu.com/question/360874195", "https://help.luogu.com.cn/rules/community/"]
+
+headers = { "Referer": random.choice(dynamic_referrer), }
+
+class RatePerMinuteColumn(ProgressColumn):
+    """显示每分钟的处理速率（迭代次数/分钟）"""
+    def render(self, task: "Task") -> Text:
+        # 获取当前速度（默认是 次/秒）
+        speed = task.finished_speed or task.speed
+        if speed is None:
+            return Text("? it/min", style="progress.data.speed")
+        # 将速度从 次/秒 转换为 次/分钟
+        speed_per_min = speed * 60
+        # 格式化显示，保留一位小数
+        return Text(f"{speed_per_min:.1f} it/min", style="progress.data.speed")
+
+def MyProgress():
+    return Progress(
+        TextColumn("[progress.description]{task.description}"),
+        TaskProgressColumn(),
+        BarColumn(),
+        MofNCompleteColumn(),
+        TextColumn("\u2022"),
+        TimeElapsedColumn(),
+        TextColumn("<"),
+        TimeRemainingColumn(),
+        TextColumn("\u2022"),
+        RatePerMinuteColumn(),
+        TextColumn("|"),  # 分隔符
+        TextColumn("{task.fields[extra]}"),  # 自定义字段！只需改这里
+        expand=False
+    )
+
+def grab(left: int, right: int, wait_success: list = [2.00, 3.00], wait_failed: list = [1.40, 2.00]):
+    print("[" + datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S') + "] " + f"Preparing to fetch user data from uid# {left} to {right} // ", end = "")
+    success = 0
+    failed = 0
+    with open("users.csv", "a", newline = "", encoding = "utf-8") as csvfile:
+        writer = csv.writer(csvfile)
+        todo = list(range(left, right + 1))
+        session = requests.Session()
+        session.impersonate = random.choice([
+            "safari17_2_ios", "safari18_0_ios", "safari26_0_ios",
+            "chrome99", "chrome100", "chrome104", "chrome110", "chrome116", "chrome124", "chrome131", "chrome146",
+            "safari15_3", "safari15_5", "safari17_0", "safari18_0", "safari26_0",
+            "firefox133", "firefox135", "firefox144", "firefox147"])
+        print(f"Impersonating: {session.impersonate}")
+        headers["Referer"] = random.choice(dynamic_referrer)
+        random.shuffle(todo)
+        with MyProgress() as bar:
+            task = bar.add_task("[cyan]Fetching:", total = len(todo), extra = "Succeed: 0, Failed: 0 (0.0% succeed)")
+            for i in range(len(todo)):
+                url = f'https://www.luogu.com.cn/user/{todo[i]}'
+                try:
+                    response = session.get(url, timeout = 90, headers = headers)
+                    response.encoding = 'utf-8'
+                    # print(response.text)
+                    soup = BeautifulSoup(response.text, 'lxml')
+                    userinfo = soup.find('script', {'type': 'application/json', 'id': 'lentille-context'})
+                    data = json.loads(userinfo.string)
+                    writer.writerow([
+                        data["data"]["user"]["uid"],
+                        datetime.datetime.fromtimestamp(data["data"]["user"]["registerTime"]).strftime('%Y-%m-%d %H:%M:%S'),
+                        data["data"]["user"]["name"],
+                        data["data"]["user"]["color"],
+                        data["data"]["user"]["ccfLevel"],
+                        data["data"]["user"]["xcpcLevel"],
+                        data["data"]["user"]["followingCount"],
+                        data["data"]["user"]["followerCount"],
+                        data["data"]["user"]["ranking"],
+                        data["data"]["user"]["passedProblemCount"],
+                        data["data"]["user"]["submittedProblemCount"],
+                        None if len(data["data"]["elo"]) == 0 else data["data"]["elo"][0]["rating"],
+                        data["data"]["gu"]["rating"],
+                        data["data"]["gu"]["scores"]["social"],
+                        data["data"]["gu"]["scores"]["basic"],
+                        data["data"]["gu"]["scores"]["contest"],
+                        data["data"]["gu"]["scores"]["practice"],
+                        data["data"]["gu"]["scores"]["prize"],
+                        json.dumps(data["data"]["prizes"], ensure_ascii = False),
+                        datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")])
+                    success += 1
+                    time.sleep(random.uniform(wait_success[0], wait_success[1]))
+                except Exception as e:
+                    failed += 1
+                    time.sleep(random.uniform(wait_failed[0], wait_failed[1]))
+                bar.update(task, completed = i + 1, extra = f"Succeed: {success}, Failed: {failed} ({success / (success + failed) * 100:.1f}% succeed)")
+
+def main(finish = True):
+    grab(args.left, args.right, list(args.delay_success), list(args.delay_fail))
+    if finish:
+        with open("./users.csv", "a", encoding = "utf-8") as cf:
+            cf.write(f"# =====================================================================================================\n")
+            cf.write(f"# \u2191\u2191\u2191 the users above are grabbed up to {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}.\n")
+            cf.write(f"# Only accounts that (have certified his or her own REAL NAMES) AND (not being banned) can be fetched.\n")
+            cf.write(f"# \u2193\u2193\u2193 the users below are grabbed later.\n")
+            cf.write(f"# =====================================================================================================\n")
+
+if __name__ == "__main__":
+    main(finish = True if args.left % 10000 == 1 else False)
+```
+
+### run.ps1
+
+```bash
+$baseName = "./main.py"
+
+for ($start = 2244001; $start -ge 1; $start -= 2000) {
+    $end = $start + 1999
+    $count++
+    $currentTime = Get-Date
+    Write-Host "Executing #$count - It is currently $currentTime." # -ForegroundColor Cyan
+
+    & python $baseName -l $start -r $end -s 0.50 2.10 -f 0.50 2.10
+    
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "Warning: Execution #$count ended with error code $LASTEXITCODE." -ForegroundColor Red
+    }
+}
+Write-Host "All Complete!" -ForegroundColor Green
+```
+
+### 程序运行截图
+
+![](./fetch-luogu-1.png)
+
+![](./fetch-luogu-2.png)
+
+

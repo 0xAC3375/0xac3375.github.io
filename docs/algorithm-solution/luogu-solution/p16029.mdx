@@ -1,0 +1,233 @@
+---
+title: P16029 题解
+authors: [0xac3375]
+tags: [洛谷, 算法题解, Csharp, 动态规划, 期望] 
+---
+
+## P16029 [CSPro 23] 收集卡牌
+
+Link: [https://www.luogu.com.cn/problem/P16029](https://www.luogu.com.cn/problem/P16029)
+
+### 题目描述
+
+小林在玩一个抽卡游戏，其中有 $n$ 种不同的卡牌，编号为 $1$ 到 $n$。每一次抽卡，她获得第 $i$ 种卡牌的概率为 $p_i$。如果这张卡牌之前已经获得过了，就会转化为一枚硬币。可以用 $k$ 枚硬币交换一张没有获得过的卡。
+
+小林会一直抽卡，直至集齐了所有种类的卡牌为止，求她的期望抽卡次数。如果你给出的答案与标准答案的绝对误差不超过 $10^{-4}$，则视为正确。
+
+提示：聪明的小林会把硬币攒在手里，等到通过兑换就可以获得剩余所有卡牌时，一次性兑换并停止抽卡。
+
+### 输入格式
+
+从标准输入读入数据。
+
+输入共两行。第一行包含两个用空格分隔的正整数 $n, k$，第二行给出 $p_1, p_2, \dots, p_n$，用空格分隔。
+
+### 输出格式
+
+输出到标准输出。
+
+输出共一行，一个实数，即期望抽卡次数。
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+2 2
+0.4 0.6
+```
+
+#### 输出 #1
+
+```
+2.52
+```
+
+### 输入输出样例 #2
+
+### 输入 #2
+
+```
+4 3
+0.006 0.1 0.2 0.694
+```
+
+#### 输出 #2
+
+```
+7.3229920752
+```
+
+### 说明/提示
+
+#### 样例 1 解释
+
+共有 $2$ 种卡牌，不妨记为 A 和 B，获得概率分别为 $0.4$ 和 $0.6$，$2$ 枚硬币可以换一张卡牌。下面给出各种可能出现的情况：
+
+- 第一次抽卡获得 A，第二次抽卡获得 B，抽卡结束，概率为 $0.4 \times 0.6 = 0.24$，抽卡次数为 $2$。
+- 第一次抽卡获得 A，第二次抽卡获得 A，第三次抽卡获得 B，抽卡结束，概率为 $0.4 \times 0.4 \times 0.6 = 0.096$，抽卡次数为 $3$。
+- 第一次抽卡获得 A，第二次抽卡获得 A，第三次抽卡获得 A，用硬币兑换 B，抽卡结束，概率为 $0.4 \times 0.4 \times 0.4 = 0.064$，抽卡次数为 $3$。
+- 第一次抽卡获得 B，第二次抽卡获得 A，抽卡结束，概率为 $0.6 \times 0.4 = 0.24$，抽卡次数为 $2$。
+- 第一次抽卡获得 B，第二次抽卡获得 B，第三次抽卡获得 A，抽卡结束，概率为 $0.6 \times 0.6 \times 0.4 = 0.144$，抽卡次数为 $3$。
+- 第一次抽卡获得 B，第二次抽卡获得 B，第三次抽卡获得 B，用硬币兑换 A，抽卡结束，概率为 $0.6 \times 0.6 \times 0.6 = 0.216$，抽卡次数为 $3$。
+
+因此答案是 $0.24 \times 2 + 0.096 \times 3 + 0.064 \times 3 + 0.24 \times 2 + 0.144 \times 3 + 0.216 \times 3 = 2.52$。
+
+#### 子任务
+
+对于 $20\%$ 的数据，保证 $1 \leq n, k \leq 5$。
+
+对于另外 $20\%$ 的数据，保证所有 $p_i$ 是相等的。
+
+对于 $100\%$ 的数据，保证 $1 \leq n \leq 16$, $1 \leq k \leq 5$，所有的 $p_i$ 满足 $p_i \geq \frac{1}{10000}$，且 $\sum_{i=1}^{n} p_i = 1$。
+
+---
+## Solution
+### 1. 题意
+
+- 某抽卡游戏有 $n$ 种不同的卡牌，抽到重复的卡牌会折抵为 $1$ 硬币。
+
+- 凑足 $k$ 枚硬币可以兑换任意一张自己尚未拥有的卡牌。
+
+- 求集齐全部卡牌所需的抽卡次数的数学期望。
+
+### 2. 分析
+
+比较基础的状压 dp 题。下面的 $\text{popcount}$ 表示一个数的二进制的 $1$ 的位数。
+
+由于 $n\le 16$，因此可以用一个整数状态码 $s$ 表示当前已经拥有的卡牌情况。状态码的第 $i$ 位二进制为 $1$ 表示第 $i$ 张卡牌已经拥有。
+
+将 dp 的状态用二元组 $(s,c)$ 表示，到达每个状态的概率记作 $f(s,c)$，其中 $s$ 是状态码，$c$ 是手里的硬币数量，$f$ 是到达这个状态的概率。下面是本题状压 dp 的保姆级流程。
+
+每次抽卡，比如这一次抽到了卡牌 $j$。
+
+这张卡已经拥有了怎么办？
+
+转化为硬币，从状态 $(s,c)$ 转移到 $(s,c+1)$。
+
+这张卡尚未拥有怎么办？
+
+则新牌加入收藏，从状态 $(s,c)$ 转移到 $(s \lor 2^j,c)$。由于原先状态码第 $j$ 位原来一定是 $0$，因此也可以写成 $(s+2^j,c)$。
+
+怎么判断是不是重复的牌以及哪些后续状态的发生能对 $f(s,c)$ 概率上产生贡献？
+
+$s\land 2^j \ne 0$ 时的 $p_j$ 乘以 $f(s,c+1)$ 累加，这是开到重复卡牌时对 $f(s,c)$ 的贡献。
+
+$s\land 2^j = 0$ 时的 $p_j$ 乘以 $f(s+2^j,c)$ 累加，这是开到新卡牌时的概率上对 $f(s,c)$ 的贡献。
+
+为啥能这么推？
+
+转移的概率乘以后面状态的概率累加，这不就是概率里面的条件概率还有贝叶斯嘛。
+
+写成数学公式长啥样？
+
+$$
+\sum_{s\land 2^j =0} p_j\cdot f(s +2^j,c) + \sum_{s\land 2^j \ne 0} p_j\cdot f(s,c + 1)
+$$
+
+从后往前推出到达每个状态的概率就行了。
+
+那从初始状态 $(0,0)$ 到达 $(s,c)$ 这个过程抽了多少次卡？记作 $g(s,c)$。
+
+答案是 $g(s,c)=\text{popcount}(s)+c$。
+
+什么情况下不需要抽卡纯靠手里的硬币就能买齐？
+
+答案是 $(n-\text{popcount}(s)) \cdot k \le c$。满足这个情况时的 $f(s,c)$ 统统赋值为零即可。
+
+最后汇总起来
+
+$$
+f(s,c) = \left(\sum_{s\land 2^j =0} p_j\cdot f(s +2^j,c) + \sum_{s\land 2^j \ne 0} p_j\cdot f(s,c + 1) \right) \cdot \Big[ (n-\text{popcount}(s)) \cdot k \le c\Big]
+$$
+
+从后往前把所有的 $f(s,c)$ 推出来，再依次乘以各个状态所需的抽卡次数累加就完事了。
+
+那答案怎么用数学公式表示？既然 $s$ 最大是 $n$ 位二进制全为 $1$（也就是 $2^n-1$），$c$ 最大 $kn$。
+
+$$
+A = \sum_{c=0}^{kn}\sum_{s=0}^{2^n-1} f(s,c) \cdot g(s,c)
+$$
+
+时间复杂度是多少？
+
+是 $O(k \cdot n^2 \cdot 2^n)$。
+
+怎么写代码？
+
+### 3. 代码
+
+```csharp
+using System;
+using System.Collections.Generic;
+
+class P16029
+{
+    public static int n, k;
+    public static double[] probability;
+    public static double[,] dp;
+
+    public const int MaxN = 16;
+
+    public static void Initialize()
+    {
+        string[] input = null;
+
+        input = Console.ReadLine().Split();
+        n = Convert.ToInt32(input[0]);
+        k = Convert.ToInt32(input[1]);
+
+        probability = new double[n];
+        dp = new double[1 << MaxN, k * n + 1];
+
+        input = Console.ReadLine().Split();
+        
+        for (int i = 0; i < n; i++)
+        {
+            probability[i] = Convert.ToDouble(input[i]);
+        }
+    }
+
+    public static double Solve()
+    {
+        int full_mask = 65535;
+
+        for (int mask = full_mask; mask >= 0; mask--)
+        {
+            int count = 0;
+            double prob_duplicate = 0;
+            for (int i = 0; i < n; i++)
+            {
+                if ((mask & (1 << i)) != 0)
+                {
+                    count++;
+                    prob_duplicate += probability[i];
+                }
+            }
+
+            int limit = k * (n - count);
+
+            for (int c = limit - 1; c >= 0; --c)
+            {
+                double result = 1 + prob_duplicate * dp[mask, c + 1];
+                for (int i = 0; i < n; ++i)
+                {
+                    if (((mask >> i) & 1) == 0)
+                    {
+                        result += probability[i] * dp[mask ^ (1 << i), c];
+                    }
+                }
+                dp[mask, c] = result;
+            }
+        }
+
+        return dp[0, 0];
+    }
+
+    public static void Main()
+    {
+        Initialize();
+        Console.WriteLine(Solve().ToString("F12"));
+    }
+}
+```

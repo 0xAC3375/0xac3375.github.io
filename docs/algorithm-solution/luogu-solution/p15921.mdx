@@ -1,0 +1,211 @@
+---
+title: P15921 题解
+authors: [0xac3375]
+tags: [洛谷, 算法题解, python] 
+---
+
+## P15921 [TOPC 2023] Exponentiation
+
+Link: [https://www.luogu.com.cn/problem/P15921](https://www.luogu.com.cn/problem/P15921)
+
+### 题目描述
+
+幂运算是将底数提升至某个指数以得到结果的数学运算。在表达式 $a^n$ 中，$a$ 是底数，$n$ 是指数，表示将 $a$ 自乘 $n$ 次。该运算的结果称为 $a$ 的 $n$ 次幂。例如，$2^3 = 2 \times 2 \times 2 = 8$，$5^2 = 5 \times 5 = 25$。在这些例子中，第一个例子中 2 是底数、3 是指数，第二个例子中 5 是底数、2 是指数。幂运算是数学中的基本运算，广泛应用于各种场景，如解方程和密码学。
+
+在许多密码算法中，特别是那些基于数论的算法（如 RSA 和 Diffie-Hellman），模幂运算是基本操作。模幂运算涉及底数对指数进行幂运算后再对模数取模。该运算计算量较大，但即使对非常大的数字来说也相对容易实现。
+
+设 $x + \dfrac{1}{x} = \alpha$，其中 $\alpha$ 是正整数。请编写一个程序，对给定的正整数 $\beta$ 和 $m$，计算 $\left( x^\beta + \dfrac{1}{x^\beta}\right) \bmod m$。
+
+### 输入格式
+
+输入仅一行，包含三个空格分隔的正整数 $\alpha$、$\beta$ 和 $m$。
+
+### 输出格式
+
+输出 $\left( x^\beta + \dfrac{1}{x^\beta}\right) \bmod m$。如果存在多个解，你可以输出 $0$ 到 $m-1$ 之间的任意一个。
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+1 2 3
+```
+
+#### 输出 #1
+
+```
+2
+```
+
+### 输入输出样例 #2
+
+#### 输入 #2
+
+```
+5 4 321
+```
+
+#### 输出 #2
+
+```
+206
+```
+
+### 输入输出样例 #3
+
+#### 输入 #3
+
+```
+3 3 333
+```
+
+#### 输出 #3
+
+```
+18
+```
+
+### 输入输出样例 #4
+
+#### 输入 #4
+
+```
+8 8 888
+
+```
+
+#### 输出 #4
+
+```
+626
+```
+
+### 说明/提示
+
+#### 注意
+
+$x$ 可以是复数。例如，若 $\alpha = 1$，则 $x$ 为 $\dfrac{1+\sqrt{3}i}{2}$ 或 $\dfrac{1-\sqrt{3}i}{2}$。但本题中 $x^\beta + \dfrac{1}{x^\beta}$ 始终是整数。
+
+$\alpha$、$\beta$ 和 $m$ 均为小于 $2^{64}$ 的正整数。你可以假设 $x^\beta + \dfrac{1}{x^\beta}$ 是整数。
+
+---
+## Solution
+### 1. 题意
+
+输入 $\alpha, \beta, m$ 三个整数，已知 $x+\dfrac{1}{x} = \alpha$，请求出 $x^\beta + \dfrac{1}{x^{\beta}}$ 对 $m$ 求余的值。
+
+### 2. 分析
+
+本题的背景是初中数学里关于降次、恒等代换的经典问题。在算法里可用矩阵和快速幂求解。
+
+设 $f_k = x^k + \dfrac{1}{x^k}$，则有
+
+$$
+f_0 = 2
+$$
+
+$$
+f_1 = \alpha
+$$
+
+对任意 $k \ge 2$，注意到
+
+$$
+\begin{aligned}
+f_1f_k = \alpha f_k
+&=\left(x+\dfrac{1}{x} \right)\left(x^k+\dfrac{1}{x^{k}} \right) \\
+&=x^{k+1} + x^{k-1} + \dfrac{1}{x^{k-1}} + \dfrac{1}{x^{k+1}} \\
+&=\left(x^{k+1} + \dfrac{1}{x^{k+1}}\right) + \left(x^{k-1} + \dfrac{1}{x^{k-1}}\right) \\
+&=f_{k+1} + f_{k-1}
+\end{aligned}
+$$
+
+即
+
+$$
+f_{k+1} = \alpha f_k - f_{k-1}
+$$
+
+从而得到二阶递推，风格很接近斐波那契数列：
+
+$$
+f_{k} = \begin{cases}
+2 &, k = 0 \\
+\alpha &, k=1 \\
+\alpha f_{k-1} - f_{k-2} &, k \ge 2
+\end{cases}
+$$
+
+从而可用矩阵形式表示为
+
+$$
+\begin{bmatrix}
+f_{k+1} \\
+f_k
+\end{bmatrix} = 
+\begin{bmatrix}
+\alpha & -1 \\
+1 & 0
+\end{bmatrix}
+\begin{bmatrix}
+f_{k} \\
+f_{k-1}
+\end{bmatrix}= 
+\begin{bmatrix}
+\alpha & -1 \\
+1 & 0
+\end{bmatrix}^{\beta - 1}
+\begin{bmatrix}
+\alpha \\
+2
+\end{bmatrix}
+$$
+
+然后直接用矩阵快速幂解决即可。由于会爆 `long long`，所以当然就无脑用 Python 了。
+
+### 3. 代码
+
+```python
+def solve():
+    alpha, beta, m = map(int, input().split())
+    if beta == 0:
+        print(2 % m)
+        return
+
+    # 矩阵 [[alpha, -1], [1, 0]] 的 (beta-1) 次方
+    # 矩阵乘法模 m
+    def mat_mul(A, B):
+        return [
+            [(A[0][0] * B[0][0] + A[0][1] * B[1][0]) % m,
+             (A[0][0] * B[0][1] + A[0][1] * B[1][1]) % m],
+            [(A[1][0] * B[0][0] + A[1][1] * B[1][0]) % m,
+             (A[1][0] * B[0][1] + A[1][1] * B[1][1]) % m]
+        ]
+
+    def mat_pow(mat, exp):
+        # 单位矩阵
+        res = [[1, 0], [0, 1]]
+        while exp > 0:
+            if exp & 1:
+                res = mat_mul(res, mat)
+            mat = mat_mul(mat, mat)
+            exp >>= 1
+        return res
+
+    # 初始矩阵
+    M = [[alpha % m, (-1) % m], [1, 0]]
+    if beta == 1:
+        print(alpha % m)
+        return
+
+    P = mat_pow(M, beta - 1)
+    # a_beta = P[0][0] * a1 + P[0][1] * a0
+    a1 = alpha % m
+    a0 = 2 % m
+    ans = (P[0][0] * a1 + P[0][1] * a0) % m
+    print(ans)
+
+if __name__ == "__main__":
+    solve()
+```

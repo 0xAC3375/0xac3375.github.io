@@ -1,0 +1,8 @@
+{
+  "label": "C++ 面向对象程序设计",
+  "position": 1,
+  "link": {
+    "type": "generated-index",
+    "description": "本专栏主要介绍一些 C++ 的挑战编程问题。如无特别说明，网站内容采用 CC-BY 4.0，代码基于 MIT 协议。"
+  }
+}

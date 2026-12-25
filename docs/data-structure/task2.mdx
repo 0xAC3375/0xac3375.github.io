@@ -1,0 +1,273 @@
+---
+title: 题目合集 2
+authors: [0xac3375]
+tags: [数据结构, C++] 
+---
+
+## 题目
+
+### 1. 链表与数组
+
+某软件公司大约有 $300$ 名员工，每名员工有姓名、工号、职务等属性，每年都有员工离职和入职。
+
+把所有员工建立一个线性表，建立离职和入职函数，当有员工离职或入职时，修改线性表，并且显示最新的员工名单。要求采用文件存储，需要实现文件的读写功能：
+
+1. 顺序表存储；实现顺序表的插入、删除、查找、输出等基本操作；调用基本操作完成离职和入职函数；
+2. 链表存储；实现链表的插入、删除、查找、输出等基本操作；调用基本操作完成离职和入职函数。
+
+### 2. 约瑟夫（Josephus）环问题
+
+编号为 $1, 2, 3, \cdots, n$ 的 $n$ 个人按顺时针方向围坐一圈，每人持有一个密码（正整数）。一开始任选一个正整数作为报数的上限值 $m$，从第一个人开始按顺时针方向自 $1$ 开始顺序报数,报到 $m$ 时停止。报 $m$ 的人出列，将他的密码作为新的 $m$ 值，从他在顺时针方向上的下一人开始重新从 $1$ 报数，如此下去，直到所有人全部出列为止。建立 $n$ 个人的单循环链表存储结构，运行结束后，输出依次出队的人的序号。
+
+## Solution
+
+### 题目 1
+
+本题要求实现的功能是一个典型的信息管理系统。
+
+在之前的问题中，我们已经构造了由若干个整数组成的链表，并实现了其增删改查操作。本题中由于每个员工的信息包含工号、姓名等信息，因此宜使用结构体（struct）加以描述。如果使用C++也可以使用类（class）。参考代码如下：
+
+```c++
+//构造一个学生/员工结构体
+struct staff {string name;int id;int age;string category; double salary; };
+//将多个员工构成一个链表
+struct node { staff per; node* next;};
+```
+
+下面对实现这一系统的每个要点（模块）进行说明。
+
+#### 1. 初始化操作
+
+链表和常规的结构体数组类似，都需要从一个对应类型的指针开始。这里要求的链表具有头结点（头结点不存储员工信息，仅用作标识），因此初始化操作的参考代码如下：
+
+```
+//#0 - 初始化一个具有一定长度的链表
+node* init()
+{
+	node* head = new node;
+	node* end = head;
+	end->next = nullptr;
+	return head;
+}
+```
+
+将 `init` 函数的返回值赋值给一个已经定义的 `node*` 类型变量，即可完成初始化操作。
+
+#### 2. 输出员工信息
+
+输出员工信息的操作本质是链表的遍历，依次输出每一个结构体元素的值，直到到达链表的末尾即可。
+
+```cpp
+//#1 - 输出员工信息
+void prtlist(node* lsthead)
+{
+	int len = 0;
+	cout << "No. / Name / Id / Age / Category / Salary" << endl;
+	cout << "-----------------------------------------------" << endl;
+	auto cur = lsthead->next;
+	while (cur)
+	{
+		len += 1;
+		cout << len << " / " << cur->per.name << " / " << cur->per.id << " / " << cur->per.age << " / " << cur->per.category << " / ";
+		cout << cur->per.salary << endl;
+		cur = cur->next;
+	}
+	cout << endl;
+	return;
+}
+```
+
+#### 3. 增加员工信息
+
+增加员工信息本质上是建立新的节点。按照大多数信息管理系统的设定，新增的信息一般是加在已有内容的末尾。
+
+参考整数链表的构造方法，依次遍历找到链表的末尾节点（也可以在增删过程中维护一个地址的数值表示末节点的位置），构造一个新的node*类型变量存储新的数据，将原先的末尾节点连接在这个新的变量上即可。参考代码：
+
+```cpp
+//#3 - 新员工入职
+void newcomer(node* lsthead)
+{
+	node* in;
+	node* t = lsthead;
+	int i = 0;
+	while (t->next != nullptr) { t = t->next; i += 1; }
+	if (t)
+	{
+		in = new node;
+		cout << "Please enter the newcomer's name, id, age, category and salary in one line:\n>>> ";
+		cin >> in->per.name >> in->per.id >> in->per.age >> in-> per.category >> in->per.salary;
+		in->next = t->next;
+		t->next = in;
+		cout << "Finished." << endl << endl;
+		cnt += 1;
+	}
+	else cout << "Node not found." << endl << endl;
+}
+```
+
+#### 4. 删除员工信息
+
+删除员工信息的操作本质是链表节点的删除。找到待删除的节点后，切断该节点和下一个节点的联系，将该节点的上一个节点直接连接在下一个节点上即可。需要说明的是，被删除的节点从链表中抽取出来后，一定要用free（使用malloc构造）或者delete（使用new构造）释放，否则会导致内存泄漏。
+这里设计的删除操作可以是按照工号删除，也可以是按照姓名删除（假设所有的姓名和工号都是独一无二的）。
+
+```cpp
+//#4 - 员工离职
+void away(node* lsthead, string name)
+{
+	node* in = nullptr;
+	node* t = lsthead;
+	while (t)
+	{
+		if (t->per.name == name)
+		{
+			in->next = t->next;
+			free(t);
+			cout << "Finished removed " << name << "." << endl << endl;
+			cnt -= 1;
+			return;
+		}
+		in = t;
+		t = t->next;
+	}
+	cout << name << " not found." << endl << endl;
+	return;
+}
+
+//#4 - 员工离职
+void away(node* lsthead, int id)
+{
+	node* in = nullptr;
+	node* t = lsthead;
+	while (t)
+	{
+		if (t->per.id == id)
+		{
+			in->next = t->next;
+			free(t);
+			cout << "Finished removed " << id << "." << endl << endl;
+			cnt -= 1;
+			return;
+		}
+		in = t;
+		t = t->next;
+	}
+	cout << id << " not found." << endl << endl;
+	return;
+}
+```
+
+#### 5. 查找员工信息
+
+查找员工信息的核心流程仍然是遍历。
+
+找到相应的员工（可以按照姓名查找，也可以按照工号查找）后，直接输出即可。
+
+如没有找到，也输出相应的提示。该功能不需要进行节点的增删。
+
+```cpp
+//#5 - 查找
+void search(node* lsthead, int id)
+{
+	auto cur = lsthead->next;
+	int t = 1;
+	while (cur)
+	{
+		if (cur->per.id == id)
+		{
+			cout << id << " found at " << t << endl << endl;
+			cout << "Name: " << cur->per.name << endl;
+			cout << "Age: " << cur->per.age << endl;
+			cout << "Category: " << cur->per.category << endl;
+			cout << "Salary: " << "$" << fixed << setprecision(2) << cur->per.salary << endl << endl;
+			return;
+		}
+		t += 1;
+		cur = cur->next;
+	}
+	cout << id << " not found." << endl << endl;
+}
+
+//#5 - 查找
+void search(node* lsthead, string name)
+{
+	auto cur = lsthead->next;
+	int t = 1;
+	while (cur)
+	{
+		if (cur->per.name == name)
+		{
+			cout << name << " found at " << t << "." << endl << endl;
+			cout << "Id: " << cur->per.id << endl;
+			cout << "Age: " << cur->per.age << endl;
+			cout << "Category: " << cur->per.category << endl;
+			cout << "Salary: " << "$" << fixed << setprecision(2) << cur->per.salary << endl << endl;
+			return;
+		}
+		t += 1;
+		cur = cur->next;
+	}
+	cout << name << " not found." << endl << endl;
+}
+```
+
+#### 6.修改员工信息
+
+修改员工信息的核心流程仍然是遍历。找到相应的员工（可以按照姓名查找，也可以按照工号查找）后，直接修改即可。
+
+```cpp
+//#6 - 修改
+void modify(node* lsthead, string name)
+{
+	auto cur = lsthead->next;
+	int t = 1;
+	while (cur)
+	{
+		if (cur->per.name == name)
+		{
+			cout << name << " found in the database." << endl;
+			cout << "Please enter new information(name, id, age, category, salary) in one line:\n>>> ";
+			cin >> cur->per.name >> cur->per.id >> cur->per.age >> cur->per.category >> cur->per.salary;
+			cout << "Modify complete." << endl << endl;
+			return;
+		}
+		t += 1;
+		cur = cur->next;
+	}
+	cout << name << " not found." << endl << endl;
+}
+//#6 - 修改
+void modify(node* lsthead, int id)
+{
+	auto cur = lsthead->next;
+	int t = 1;
+	while (cur)
+	{
+		if (cur->per.id == id)
+		{
+			cout << id << " found in the database." << endl;
+			cout << "Please enter new information(name, id, age, category, salary) in one line:\n>>> ";
+			cin >> cur->per.name >> cur->per.id >> cur->per.age >> cur-> per.category >> cur->per.salary;
+			cout << "Modify complete." << endl << endl;
+			return;
+		}
+		t += 1;
+		cur = cur->next;
+	}
+	cout << id << " not found." << endl << endl;
+}
+```
+**【结构体数组实现】**
+
+若使用结构体数组实现，则可以用一个结构体指针动态分配内存，也可以直接构造一个长度300~400的结构体数组。
+
+需要说明的是：
+
+1. 如果希望每次新增加的员工始终在列表的末尾，则需要在程序运行期间自始至终维护列表中的员工数量；
+2. 当删除员工时，需要将该员工后面所有的条目全部向前移动1格。这个移动操作涉及到相邻元素位置的互换，可以直接使用 C++ 的 `std::swap`，也可以构造一个临时的结构体变量作为“中转站”实现数据的转存和易位。
+3. 查找和修改操作与链表基本相同，遍历查找待修改或待删除的条目即可。
+
+由于数组作为一种连续分配的内存单元可以用下标访问，因此遍历操作会比链表更加直观，具体实现流程不再赘述。
+
+### 题目 2
+
+*待完善*。

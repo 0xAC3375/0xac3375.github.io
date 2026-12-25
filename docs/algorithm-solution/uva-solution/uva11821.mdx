@@ -1,0 +1,101 @@
+---
+title: UVA11821 题解
+authors: [0xac3375]
+tags: [UVA题解, 算法题解, 高精度, Python] 
+---
+
+## UVA11821 High-Precision Number
+
+### 题目描述
+
+Link: [https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=226&page=show_problem&problem=2921](https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=226&page=show_problem&problem=2921)
+
+[PDF](https://uva.onlinejudge.org/external/118/p11821.pdf)
+
+![](./uva11821-1.png)
+
+### 输入格式
+
+![](./uva11821-2.png)
+
+### 输出格式
+
+![](./uva11821-3.png)
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+4
+4.12345678900000000005
+-0.00000000012
+0
+-1300.1
+1300.123456789
+0.0000000012345678912345
+0
+1500.61345975
+-202.004285
+-8.60917475
+0
+-218.302869584
+200.0000123456789
+0
+```
+
+#### 输出 #1
+
+```
+4.12345678888000000005
+0.0234567902345678912345
+1290
+-18.3028572383211
+```
+---
+
+## Solution
+### 大致题意
+- 高精度计算若干小数之和
+- 输入有多组数据，每一组数据包含若干个至多 $30$ 位有效数字的小数，最后输入一个 $0$ 表示这一组数据结束；
+- 针对每一组数据，输出这些小数的和。
+
+### 分析
+#### 1. 使用 Python 的 decimal 模块
+
+Python 提供了一个 `decimal` 模块，可以用于计算高精度浮点数。`decimal` 模块下的小数可以提供 $40$ 位以上的有效数字，且不存在浮点误差，因此计算结果可以满足题目的要求。
+
+#### 2. 使用 decimal 的注意事项
+- 使用该模块需要用语句 `from decimal import Decimal` 导入模块。编写代码时，需注意辨别 `Decimal` 与 `decimal`。
+- 浮点数必须以**字符串**的形式转化为 `Decimal` 对象，如果直接将浮点数转化为 `Decimal` 对象，则会将浮点误差引入 `Decimal`。例如要将 $1.012$ 转化为 `Decimal` 类型，应使用 `Decimal('1.012')`，不应使用 `Decimal(1.012)`。
+- 如果直接输出 `Decimal` 对象，则默认输出的位数取决于**精确计算结果的位数**。例如样例输入 1 的第 3 组数据，最长的一个有 $8$ 位小数，因此直接输出输出带有 $8$ 个尾 $0$ 的结果 `1260.00000000`。由于 `decimal` 模块没有提供现成的去除尾 $0$ 的函数，因此这些尾 $0$ 只能人工去除。
+
+#### 3. 去除没有意义的尾 $0$
+
+要去除小数末尾没有意义的尾 $0$，可以先将高精度小数 `Decimal` 对象用 `str` 转化为字符串型，倒序遍历找到第一个不为 $0$ 的字符，使用切片的方法输出前面的部分即可。如果整个小数部分都为 $0$，小数点也不输出。
+
+### 代码
+```python
+from decimal import Decimal
+import math
+def calc():
+    tot=Decimal('0.0')
+    while(1):
+        s=input()
+        if(s=='0'):break
+        tot+=Decimal(s)
+    i=0
+    st=str(tot)
+    for i in range(len(st)-1,0,-1):
+        #确定右起第一个不为0不为小数点的数位
+        if(st[i]!='0'):break
+    if(st[i]=='.'):print(st[:i])
+    else:print(st[:i+1])
+    #print(str(tot))
+
+n=int(input())
+for i in range(n):
+    calc()
+        
+
+```

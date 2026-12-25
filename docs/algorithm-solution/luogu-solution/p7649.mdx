@@ -1,0 +1,210 @@
+---
+title: P7649 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, 进制, Csharp, Python]
+---
+
+## P7649 [BalticOI 2004] Scales (Day1)
+
+Link: [https://www.luogu.com.cn/problem/P7649](https://www.luogu.com.cn/problem/P7649)
+
+### 题目描述
+
+给您一个平衡的臂秤，一组砝码和一个物体。这些砝码的重量为 $1, 3, 9, 27, 81, \dots$，即每个砝码的重量为 $3$ 的幂，对于每个整数 $k \ge 0$ 正好有一块砝码重量 $3^k$。物体的重量是 $m$，其中 $m$ 是正整数。你的任务是把物体放在左边的秤盘上，然后把一些砝码放在左右一个或两个秤盘上，使得秤平衡。
+
+### 输入格式
+
+第一行包含一个整数 $m$。
+
+### 输出格式
+
+第一行包含有关放在左秤盘上砝码的信息，第一个数字必须为非负整数――放在左秤盘上的砝码个数，然后是各砝码重量且按递增顺序，数字必须用单个空格分隔。第二行包含与第一行相同格式的有关放置在右秤盘上的砝码的信息。
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+42
+```
+
+#### 输出 #1
+
+```
+3 3 9 27
+1 81
+```
+
+### 输入输出样例 #2
+
+#### 输入 #2
+
+```
+30
+```
+
+#### 输出 #2
+
+```
+0
+2 3 27
+```
+
+### 说明/提示
+
+#### 数据规模与约定
+
+对于 $100 \%$ 的数据，$1 \le m \le 10^{100}$。
+
+#### 题目说明
+
+来源于 [Baltic Olympiad in Informatics 2004](http://www.boi2004.lv/) 的 [Day 1:SCALES](http://www.boi2004.lv/Uzd_diena1.pdf)。
+
+---
+## Solution
+### 1. 题意
+
+- 本题的题目背景是使用砝码称量物体质量，所有砝码的质量皆为 $3$ 的整数次幂次。
+
+- 现在要求对于一块质量已知，放在左盘区的物体，如何在左右盘中合理放置这些砝码使得天平平衡。
+
+### 2. 分析
+
+首先是托盘天平的读数方法。当物块放在左边，放置砝码使得天平平衡，那么用右边的砝码总质量减去左边砝码的总质量，差值就是物块的质量。
+
+由此我们容易想到，对于一个砝码，如果放在右边就记为正值，放在左边记为负值，那么本题即可转化为将给定正整数转化为一些 $3$ 的幂次的和减去另一些 $3$ 的幂次的差。
+
+上面这个过程的核心原理是**平衡三进制**。将初始输入的十进制值转化为平衡三进制即可求解。平衡三进制是一种使用 $-1,0,1$ 三个数码的计数体系。为书写方便，一般会使用字母 $\text{Z}$ 表示 $-1$ 的数位。
+
+例如对于平衡三进制下的 $(1\text{Z}101)_\text{balance3}$，化为十进制的结果是：
+
+$$
+(1\text{Z}101)_\text{balance3}=1\times3^4+(-1)\times3^3+1\times3^2+0\times3^1+1=64
+$$
+
+从上面的结果很容易看出，$64$ 被拆分为了$81,-27,9,1$，也就是说将 $27$ 和质量为 $64$ 的物体放在左侧，将 $81,9,1$ 放在右侧即可平衡。
+
+**参考：**
+
+[1] [AT_past202107_g 题解](
+https://blog.csdn.net/weixin_52027970/article/details/160940854?spm=1011.2415.3001.5331)
+
+[2] [平衡三进制 on OI-wiki](https://oi-wiki.org/math/balanced-ternary/)
+
+[3] [平衡三进制](https://baike.baidu.com/item/%E5%B9%B3%E8%A1%A1%E4%B8%89%E8%BF%9B%E5%88%B6/9370144?fr=ge_ala)
+
+### 3. 代码
+
+#### (1) Python
+
+```python
+# 将十进制转化为平衡三进制
+def ToBalance3(decimal_value: int):
+    current = decimal_value
+    result = list()
+    while current:
+        result.append(current % 3)
+        current //= 3
+    result.append(0)
+    for i in range(len(result) - 1):
+        if result[i] == 2:
+            result[i] = -1
+            result[i + 1] += 1
+        if result[i] == 3:
+            result[i] = 0
+            result[i + 1] += 1
+    return result
+
+# 将平衡三进制按照±1划分为左右部分
+def LeftVsRight(balancebase3sequence: list):
+    left = list()
+    right = list()
+    for i in range(len(balancebase3sequence)):
+        if balancebase3sequence[i] == 1:
+            right.append(i)
+        elif balancebase3sequence[i] == -1:
+            left.append(i)
+        elif balancebase3sequence[i] == 0:
+            continue
+        else:
+            raise ValueError("Invalid Balance Base 3 Sequence!")
+    return left, right
+
+if __name__ == "__main__":
+    target = int(input())
+    l, r = LeftVsRight(ToBalance3(target))
+    print(len(l), end = " ")
+    for i in range(len(l)):
+        print(pow(3, l[i]), end = " ")
+    print()
+    print(len(r), end = " ")
+    for i in range(len(r)):
+        print(pow(3, r[i]), end = " ")
+
+```
+
+#### (2) C#
+
+```csharp
+using System.Numerics;
+using static System.Numerics.BigInteger;
+using System.Collections.Generic;
+namespace P7649
+{
+    public class P7649
+    {
+        public static List<int> BalanceBase3(BigInteger decimal_value)
+        {
+            BigInteger current = decimal_value;
+            // 将十进制大整数转化为普通三进制, 下标小的是低位，下标大的是高位
+            List<int> base3 = new List<int>();
+            while (current > 0)
+            {
+                base3.Add((int)(current % 3));
+                current /= 3;
+            }
+            // 最高位补一个0防止出现数组越界
+            base3.Add(0);
+            // 将普通三进制转化为平衡三进制
+            for (int i = 0; i < base3.Count - 1; i++)
+            {
+                // 某一位是2，这一位变成-1，然后高位进1
+                if (base3[i] == 2)
+                {
+                    base3[i] = -1;
+                    base3[i + 1] += 1;
+                }
+                // 某一位因为刚才进位变成3，也需要进位，同时这一位变成0
+                if (base3[i] == 3)
+                {
+                    base3[i] = 0;
+                    base3[i + 1] += 1;
+                }
+            }
+            return base3;
+        }
+
+        public static void Main(string[] args)
+        {
+            string? value = Console.ReadLine();
+            if (value == null) return;
+            BigInteger x = BigInteger.Parse(value);
+            List<int> balance3 = BalanceBase3(x);
+            // 左盘区和右盘区
+            List<int> left_container = new List<int>();
+            List<int> right_container = new List<int>();
+            // 平衡三进制某一位为-1就将对应的砝码放在左盘区，否则放在右盘区
+            for (int i = 0; i < balance3.Count; i++)
+            {
+                if (balance3[i] == 1) right_container.Add(i);
+                else if (balance3[i] == -1) left_container.Add(i);
+            }
+            Console.Write(left_container.Count + " ");
+            for (int i = 0; i < left_container.Count; i++) Console.Write(BigInteger.Pow(3, left_container[i]) + " ");
+            Console.WriteLine();
+            Console.Write(right_container.Count + " ");
+            for (int i = 0; i < right_container.Count; i++) Console.Write(BigInteger.Pow(3, right_container[i]) + " ");
+        }
+    }
+}
+```

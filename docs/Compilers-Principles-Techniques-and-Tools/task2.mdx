@@ -1,0 +1,706 @@
+---
+title: 专题 2
+authors: [0xac3375]
+tags: [Csharp, 编译原理, 信息可视化, 用户界面, ui] 
+---
+## 递归下降语法分析设计与实现（词法分析+语法分析）
+### 1. 知识要点
+- 语法分析的设计方法和实现原理；
+- LL（1）文法及其判定；
+- 无回溯的递归下降分析的设计与实现。
+
+### 2. 目标任务
+以[专题 1](/docs/Compilers-Principles-Techniques-and-Tools/task1) 词法分析程序的输出为语法分析的输入，完成以下描述赋值语句的 LL(1) 文法的递归下降分析程序。
+
+$$
+\begin{align}
+G[S]: E→TE' \\
+E'→ATE'|ε \\
+          T→FT'\\
+          T'→MFT'|ε \\
+          F→ (E)|i \\
+          A→+|- \\
+          M→*|/
+\end{align}
+$$
+
+### 3. 设计说明
+终结符号 $i$ 为用户定义的简单变量或数值字面量，即标识符的定义。
+
+### 4. 设计要求
+1. 递归下降语法分析的输入为词法分析的输出二元式序列，即某算术表达式“专题 1”的输出结果，输出为输入串是否为该文法定义的算术表达式的判断结果；
+2. 递归下降分析程序应能发现简单的语法错误；
+3. 设计至少四个测试用例（尽可能完备，正确和出错），并给出测试结果；
+4. （可选）当 $i$ 为数值字面量时，尝试解析并计算出这个表达式的值。
+
+---
+
+## 分析、设计与实现
+
+### 1. LL(1) 分析过程
+
+上面的文法是一个用于描述四则运算的文法。该文法的LL(1)分析表如下：
+
+![](./task2-0.png)
+
+根据 LL(1) 分析表，分析的核心流程如下：
+1. 将终结符构成的输入串逆序移入输入栈，将初始符号E移入分析栈；
+2. 调取分析栈顶端的符号和输入栈顶端的终结符；
+3. 如果两个符号均为终结符且不相同，则证明分析失败，提前结束；如果相同，则将其消除；
+4. 若分析栈顶端为非终结符，则按照上表查询产生式；
+5. 如果没有产生式职责同样是分析失败，提前结束，否则按照产生式展开，将产生式右端的符号从右往左逆序压入分析栈，重复步骤 1；
+6. 重复步骤 1~5，待分析栈和输入栈全部为空，即分析成功。
+
+在表达式不是太复杂的情况下，只需要使用堆栈等数据结构，模拟上面的过程即可。
+### 2. 输入与约定
+
+为简明起见，这里作如下特殊约定：
+1. 减号只能**当做二元运算符**使用，**不能当做负号**使用；
+2.	终结符号 $i$ 可以表示任何数值，这里假定 $i$ 全部都是**数值字面常量**。
+
+### 3. 代码实现
+
+代码实现的核心要点包括 LL(1) 分析表的存储、表达式求值以及正则匹配。
+
+LL(1)分析表的存储需要采用合适的数据结构，这里我们使用形如下面的字典结构存储。字典的键是一个元组，表示某个非终结符和某个终结符所对应的 LL(1) 分析表的位置，值则是这个键对应位置的产生式。如果元组不包含这个键，即说明分析错误。
+
+为便于编写代码，上面的 $E'$ 和$T'$ 在代码中会使用 `e` 和 `t` 表示。
+
+```csharp
+public static readonly Dictionary<Tuple<char, char>, Tuple<char, string>>? LL1Table = new() {
+	// 所有推导出i的符号以及对应的产生式
+	{ new Tuple<char, char>('E', 'i'), new Tuple<char, string>('E', "Te") },
+	{ new Tuple<char, char>('T', 'i'), new Tuple<char, string>('T', "Ft") },
+	{ new Tuple<char, char>('F', 'i'), new Tuple<char, string>('F', "i") },
+	// 所有推导出+的符号以及对应的产生式
+	{ new Tuple<char, char>('e', '+'), new Tuple<char, string>('e', "ATe") },
+	{ new Tuple<char, char>('t', '+'), new Tuple<char, string>('t', string.Empty) },
+	{ new Tuple<char, char>('A', '+'), new Tuple<char, string>('A', "+") },
+	// 所有推导出-的符号以及对应的产生式
+	{ new Tuple<char, char>('e', '-'), new Tuple<char, string>('e', "ATe") },
+	{ new Tuple<char, char>('t', '-'), new Tuple<char, string>('t', string.Empty) },
+	{ new Tuple<char, char>('A', '-'), new Tuple<char, string>('A', "-") },
+	// 所有推导出*的符号以及对应的产生式
+	{ new Tuple<char, char>('t', '*'), new Tuple<char, string>('t', "MFt") },
+	{ new Tuple<char, char>('M', '*'), new Tuple<char, string>('M', "*") },
+	// 所有推导出/的符号以及对应的产生式
+	{ new Tuple<char, char>('t', '/'), new Tuple<char, string>('t', "MFt") },
+	{ new Tuple<char, char>('M', '/'), new Tuple<char, string>('M', "/") },
+	// 左括号和右括号
+	{ new Tuple<char, char>('E', '('), new Tuple<char, string>('E', "Te") },
+	{ new Tuple<char, char>('T', '('), new Tuple<char, string>('T', "Ft") },
+	{ new Tuple<char, char>('F', '('), new Tuple<char, string>('F', "(E)") },
+	{ new Tuple<char, char>('e', ')'), new Tuple<char, string>('e', string.Empty) },
+	{ new Tuple<char, char>('t', ')'), new Tuple<char, string>('t', string.Empty) },
+	// 终结符
+	{ new Tuple<char, char>('e', '#'), new Tuple<char, string>('e', string.Empty) },
+	{ new Tuple<char, char>('t', '#'), new Tuple<char, string>('t', string.Empty) },
+};
+
+```
+
+表达式求值的常用方法是将其转化为逆波兰式求解。但是由于表达式中包含数值字面量，因此需要采用和专题 1 类似的方法进行扫描和分析，提取出所有的操作数和操作符。
+
+由于本实验的代码使用 C# 完成，在没有学习表达式求值相关的部分前，也可以使用 NuGet 提供的 [Flee](https://github.com/mparlak/flee/) 实现这一功能。当出现操作数不是合法的数值常量时，Flee 会抛出异常，从而可辅助程序的分析。
+
+正则表达式用于将输入的数学表达式转化为语法通式。例如表达式  `4+5*3+10/2` 转化为通式的结果是 `i+i*i+i/i`，这个表达式的结果是 $24$。同时，由于表达式中可能有小数点出现，同样需要进行解析。
+
+```csharp
+// 末尾是小数点则这个小数点是无用的
+if (raw_input[^1] == '.') raw_input = raw_input[0..(raw_input.Length - 1)];
+// 转化为语法分析器范式
+string syntax_format = Regex.Replace(raw_input.Replace(".", ""), @"\d+(\.\d+)*", "i");
+// 将所有出现的数字全部转化为decimal类型
+string decimal_format = Regex.Replace(
+	// 移除无用的小数点
+	raw_input.Replace(".-","-").Replace(".+","+").Replace(".*", "*").Replace("./", "/").Replace(".)", ")"),
+	@"\d+(\.\d+)*", "$&m");
+
+```
+### 4. 程序运行结果
+本程序拥有和专题 1 类似的图形界面，采用 Windows Forms 构建。
+### 5. 代码
+
+使用的 IDE 和运行环境与专题 1 相同（Visual Studio 2022 + C# .NET 7.0）。
+#### Form1.cs
+
+```csharp
+using System.Text.RegularExpressions;
+
+namespace Task2_LL1Parser
+{
+	public partial class ExpressionParser : Form
+	{
+		public ExpressionParser()
+		{
+			InitializeComponent();
+			KeyPreview = true;
+			BasicOutput.KeyDown += new KeyEventHandler(Task2_KeyDown!);
+			BasicOutput.MouseWheel += new MouseEventHandler(Task2_MouseWheel!);
+			FormattedInput.KeyDown += new KeyEventHandler(Task2_KeyDown!);
+			FormattedInput.MouseWheel += new MouseEventHandler(Task2_MouseWheel!);
+			DetailedOutput.KeyDown += new KeyEventHandler(Task2_KeyDown!);
+			DetailedOutput.MouseWheel += new MouseEventHandler(Task2_MouseWheel!);
+			InputBox.KeyDown += new KeyEventHandler(Task2_KeyDown!);
+			InputBox.MouseWheel += new MouseEventHandler(Task2_MouseWheel!);
+			MouseWheel += new MouseEventHandler(Task2_MouseWheel!);
+		}
+
+		// LL1分析表
+		public static readonly Dictionary<Tuple<char, char>, Tuple<char, string>>? LL1Table = new() {
+			// 所有推导出i的符号以及对应的产生式
+			{ new Tuple<char, char>('E', 'i'), new Tuple<char, string>('E', "Te") },
+			{ new Tuple<char, char>('T', 'i'), new Tuple<char, string>('T', "Ft") },
+			{ new Tuple<char, char>('F', 'i'), new Tuple<char, string>('F', "i") },
+			// 所有推导出+的符号以及对应的产生式
+			{ new Tuple<char, char>('e', '+'), new Tuple<char, string>('e', "ATe") },
+			{ new Tuple<char, char>('t', '+'), new Tuple<char, string>('t', string.Empty) },
+			{ new Tuple<char, char>('A', '+'), new Tuple<char, string>('A', "+") },
+			// 所有推导出-的符号以及对应的产生式
+			{ new Tuple<char, char>('e', '-'), new Tuple<char, string>('e', "ATe") },
+			{ new Tuple<char, char>('t', '-'), new Tuple<char, string>('t', string.Empty) },
+			{ new Tuple<char, char>('A', '-'), new Tuple<char, string>('A', "-") },
+			// 所有推导出*的符号以及对应的产生式
+			{ new Tuple<char, char>('t', '*'), new Tuple<char, string>('t', "MFt") },
+			{ new Tuple<char, char>('M', '*'), new Tuple<char, string>('M', "*") },
+			// 所有推导出/的符号以及对应的产生式
+			{ new Tuple<char, char>('t', '/'), new Tuple<char, string>('t', "MFt") },
+			{ new Tuple<char, char>('M', '/'), new Tuple<char, string>('M', "/") },
+			// 左括号和右括号
+			{ new Tuple<char, char>('E', '('), new Tuple<char, string>('E', "Te") },
+			{ new Tuple<char, char>('T', '('), new Tuple<char, string>('T', "Ft") },
+			{ new Tuple<char, char>('F', '('), new Tuple<char, string>('F', "(E)") },
+			{ new Tuple<char, char>('e', ')'), new Tuple<char, string>('e', string.Empty) },
+			{ new Tuple<char, char>('t', ')'), new Tuple<char, string>('t', string.Empty) },
+			// 终结符
+			{ new Tuple<char, char>('e', '#'), new Tuple<char, string>('e', string.Empty) },
+			{ new Tuple<char, char>('t', '#'), new Tuple<char, string>('t', string.Empty) },
+			// 负数(待补充)
+		};
+
+		List<string> step_pages = new();
+		int current_page = 0;
+
+		void Run(object sender, EventArgs e)
+		{
+			// 开始分析后，便不能再修改输入框
+			InputBox.ReadOnly = true;
+			// 清空已有的内容
+			string raw_input = InputBox.Text;
+			BasicOutput.Text = string.Empty;
+			DetailedOutput.Text = string.Empty;
+			// 启用控件
+			Previous.Enabled = true;
+			Next.Enabled = true;
+			if (raw_input == null) Environment.Exit(0);
+			else
+			{
+				// 清空已有的内容
+				step_pages = new();
+				// 计时
+				decimal start = DateTime.Now.Ticks;
+				// 去除空格和制表符
+				raw_input = raw_input.Replace(" ", "").Replace("\t", "").Replace("\r", "").Replace("\n", "");
+				if (string.IsNullOrWhiteSpace(raw_input))
+				{
+					MessageBox.Show("Input cannot be empty.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+					return;
+				}
+				// 末尾是小数点则这个小数点是无用的
+				if (raw_input[^1] == '.') raw_input = raw_input[0..(raw_input.Length - 1)];
+				// 转化为语法分析器范式
+				string syntax_format = Regex.Replace(raw_input.Replace(".", ""), @"\d+(\.\d+)*", "i");
+				// 将所有出现的数字全部转化为decimal类型
+				string decimal_format = Regex.Replace(
+					// 移除无用的小数点
+					raw_input.Replace(".-", "-").Replace(".+", "+").Replace(".*", "*").Replace("./", "/").Replace(".)", ")"),
+					@"\d+(\.\d+)*", "$&m");
+				FormattedInput.Text = syntax_format;
+				// 语法分析
+				Stack<char> remaining = new Stack<char>();
+				Stack<char> analysis = new Stack<char>();
+				remaining.Push('#');
+				analysis.Push('#');
+				analysis.Push('E');
+				for (int i = syntax_format.Length - 1; i >= 0; i--) remaining.Push(syntax_format[i]);
+				// 推导所需的步数
+				int step = 0;
+				// 当前是否合法的标志
+				bool flag = true;
+				// 开始分析
+				while (true)
+				{
+					// 记录当前分析的情况
+					step++;
+					step_pages.Add(
+						$"Step: {step}" + Environment.NewLine +
+						$"Analysis stack:  {new string(string.Join(' ', analysis).Reverse().ToArray())}" + Environment.NewLine +
+						$"Remaining stack: {new string(string.Join(' ', remaining).Reverse().ToArray())}");
+					char input_top = remaining.Peek();
+					char analysis_top = analysis.Peek();
+					// 顶端终结符匹配就将其消除
+					if (input_top == analysis_top && input_top != '#')
+					{
+						remaining.Pop();
+						analysis.Pop();
+					}
+					// 顶端非终结符匹配，就根据分析表找到对应的产生式，并逆序入栈
+					else if (LL1Table!.ContainsKey(new Tuple<char, char>(analysis_top, input_top)))
+					{
+						Tuple<char, string>? production = LL1Table[new Tuple<char, char>(analysis_top, input_top)];
+						analysis.Pop();
+						if (production!.Item2 != string.Empty)
+						{
+							for (int i = production.Item2.Length - 1; i >= 0; i--) analysis.Push(production.Item2[i]);
+						}
+					}
+					// 终结符与非终结符不匹配，则报错
+					else
+					{
+						BasicOutput.Text = $"Error detected after {step} step(s) while parsing input string.";
+						flag = false;
+						break;
+					}
+					if (remaining.Count == 1 && analysis.Count == 1)
+					{
+						step++;
+						step_pages.Add(
+							$"Step: {step}" + Environment.NewLine +
+							$"Analysis stack:  {new string(string.Join(' ', analysis).Reverse().ToArray())}" + Environment.NewLine +
+							$"Remaining stack: {new string(string.Join(' ', remaining).Reverse().ToArray())}");
+
+						break;
+					}
+				}
+				if (flag)
+				{
+					BasicOutput.Text += $"Parse successful - {step} step(s) in total.";
+				}
+
+				string error_message = string.Empty;
+				try // 表达式求值
+				{
+					object? numerical_result = new Flee.PublicTypes.ExpressionContext().CompileDynamic(decimal_format).Evaluate();
+					BasicOutput.Text += Environment.NewLine + $"The mathematical result of the expression is: {numerical_result}\n";
+				}
+				catch (Exception ex) // 求值阶段发现错误
+				{
+					BasicOutput.Text += Environment.NewLine + "Error detected while calculating the expression.";
+					error_message = ex.Message;
+				}
+				decimal end = DateTime.Now.Ticks;
+				BasicOutput.Text += Environment.NewLine + $"Time used: {(end - start) * 0.0000001m:N3} seconds.";
+				if (string.IsNullOrEmpty(error_message) == false)
+				{
+					MessageBox.Show(error_message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+				}
+				DetailedOutput.Text = step_pages[0];
+				current_page = 0;
+				// 将这一次分析的结果存入历史记录
+				using FileStream fs = new(Application.StartupPath + "/history.txt", FileMode.Append, FileAccess.Write);
+				using StreamWriter sw = new(fs);
+				sw.WriteLine($"----- Recorded on {DateTime.Now:yyyy-MM-dd HH:mm:ss} -----");
+				sw.WriteLine($"Input: " + Environment.NewLine + $"{raw_input}");
+				sw.WriteLine($"Formatted Input: " + Environment.NewLine + $"{FormattedInput.Text}");
+				sw.WriteLine($"Analyze Result: " + Environment.NewLine + $"{BasicOutput.Text}");
+				sw.WriteLine();
+				return;
+			}
+		}
+
+		private void ViewPages(object sender, EventArgs e)
+		{
+			if (current_page == 0)
+			{
+				Previous.Enabled = false;
+			}
+			if (current_page == step_pages.Count - 1)
+			{
+				Next.Enabled = false;
+			}
+
+		}
+
+		private void textBox1_TextChanged(object sender, EventArgs e)
+		{
+
+		}
+
+		private void PreviousClick(object sender, EventArgs e)
+		{
+			if (current_page > 0)
+			{
+				current_page--;
+				DetailedOutput.Text = step_pages[current_page];
+			}
+		}
+
+		private void NextClick(object sender, EventArgs e)
+		{
+			if (current_page < step_pages.Count - 1)
+			{
+				current_page++;
+				DetailedOutput.Text = step_pages[current_page];
+			}
+		}
+
+		private void AnalysisClick(object sender, EventArgs e)
+		{
+			Run(sender, e);
+		}
+
+		private void ResetClick(object sender, EventArgs e)
+		{
+			current_page = 0;
+			// 清空之前的分析堆栈
+			step_pages.Clear();
+			// 清空之前的内容
+			BasicOutput.Text = string.Empty;
+			DetailedOutput.Text = string.Empty;
+			InputBox.Text = string.Empty;
+			FormattedInput.Text = string.Empty;
+			Previous.Enabled = false;
+			Next.Enabled = false;
+			// 重新启用输入
+			InputBox.ReadOnly = false;
+		}
+
+		private void Task2LeftPress(object sender, KeyEventArgs e)
+		{
+			PreviousClick(sender, e);
+		}
+
+		private void Task2RightPress(object sender, KeyEventArgs e)
+		{
+			NextClick(sender, e);
+		}
+
+		private void Task2_KeyDown(object sender, KeyEventArgs e)
+		{
+			if (e.KeyCode == Keys.Left || e.KeyCode == Keys.Up)
+			{
+				Task2LeftPress(sender, e);
+			}
+			else if (e.KeyCode == Keys.Right || e.KeyCode == Keys.Down)
+			{
+				Task2RightPress(sender, e);
+			}
+			else if (e.KeyCode == Keys.Escape)
+			{
+				ResetClick(sender, e);
+			}
+			else if (e.KeyCode == Keys.Enter)
+			{
+				Run(sender, e);
+			}
+		}
+
+		private void Task2_MouseWheel(object sender, MouseEventArgs e)
+		{
+			if (e.Delta > 0)
+			{
+				NextClick(sender, e);
+			}
+			else
+			{
+				PreviousClick(sender, e);
+			}
+		}
+
+		private void button1_Click(object sender, EventArgs e)
+		{
+		}
+
+		private void button2_Click(object sender, EventArgs e)
+		{
+		}
+
+		private void button4_Click(object sender, EventArgs e)
+		{
+		}
+	}
+}
+```
+
+#### Form1.Designer.cs
+
+```csharp
+namespace Task2_LL1Parser
+{
+    partial class ExpressionParser
+    {
+        /// <summary>
+        ///  Required designer variable.
+        /// </summary>
+        private System.ComponentModel.IContainer components = null;
+
+        /// <summary>
+        ///  Clean up any resources being used.
+        /// </summary>
+        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && (components != null))
+            {
+                components.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+
+        #region Windows Form Designer generated code
+
+        /// <summary>
+        ///  Required method for Designer support - do not modify
+        ///  the contents of this method with the code editor.
+        /// </summary>
+        private void InitializeComponent()
+        {
+            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(ExpressionParser));
+            button1 = new Button();
+            button2 = new Button();
+            DetailedOutput = new TextBox();
+            label1 = new Label();
+            BasicOutput = new TextBox();
+            InputBox = new TextBox();
+            Previous = new Button();
+            Next = new Button();
+            groupBox1 = new GroupBox();
+            groupBox2 = new GroupBox();
+            groupBox3 = new GroupBox();
+            groupBox4 = new GroupBox();
+            FormattedInput = new TextBox();
+            groupBox1.SuspendLayout();
+            groupBox2.SuspendLayout();
+            groupBox4.SuspendLayout();
+            SuspendLayout();
+            // 
+            // button1
+            // 
+            button1.Font = new Font("Noto Sans", 10F, FontStyle.Regular, GraphicsUnit.Point);
+            button1.Location = new Point(309, 744);
+            button1.Name = "button1";
+            button1.Size = new Size(184, 49);
+            button1.TabIndex = 1;
+            button1.Text = "Analysis";
+            button1.UseVisualStyleBackColor = true;
+            button1.Click += AnalysisClick;
+            // 
+            // button2
+            // 
+            button2.Font = new Font("Noto Sans", 10F, FontStyle.Regular, GraphicsUnit.Point);
+            button2.Location = new Point(592, 744);
+            button2.Name = "button2";
+            button2.Size = new Size(184, 49);
+            button2.TabIndex = 1;
+            button2.Text = "Reset";
+            button2.UseVisualStyleBackColor = true;
+            button2.Click += ResetClick;
+            // 
+            // DetailedOutput
+            // 
+            DetailedOutput.BackColor = Color.White;
+            DetailedOutput.Font = new Font("SF Mono", 10.5F, FontStyle.Regular, GraphicsUnit.Point);
+            DetailedOutput.ForeColor = Color.Teal;
+            DetailedOutput.Location = new Point(12, 34);
+            DetailedOutput.Multiline = true;
+            DetailedOutput.Name = "DetailedOutput";
+            DetailedOutput.PlaceholderText = "Detailed information about the analyzing stack.";
+            DetailedOutput.ReadOnly = true;
+            DetailedOutput.ScrollBars = ScrollBars.Horizontal;
+            DetailedOutput.Size = new Size(1040, 107);
+            DetailedOutput.TabIndex = 1;
+            DetailedOutput.WordWrap = false;
+            // 
+            // label1
+            // 
+            label1.AutoSize = true;
+            label1.Font = new Font("Noto Sans", 10F, FontStyle.Regular, GraphicsUnit.Point);
+            label1.Location = new Point(12, 9);
+            label1.Name = "label1";
+            label1.Size = new Size(949, 81);
+            label1.TabIndex = 5;
+            label1.Text = resources.GetString("label1.Text");
+            // 
+            // BasicOutput
+            // 
+            BasicOutput.BackColor = Color.White;
+            BasicOutput.Font = new Font("SF Mono", 10.5F, FontStyle.Regular, GraphicsUnit.Point);
+            BasicOutput.ForeColor = Color.FromArgb(192, 0, 192);
+            BasicOutput.Location = new Point(12, 34);
+            BasicOutput.Multiline = true;
+            BasicOutput.Name = "BasicOutput";
+            BasicOutput.PlaceholderText = "Showing whether the inputted expression can be parsed successfully." + Environment.NewLine + "The numerical result will also be displayed here.";
+            BasicOutput.ReadOnly = true;
+            BasicOutput.Size = new Size(1040, 84);
+            BasicOutput.TabIndex = 3;
+            // 
+            // InputBox
+            // 
+            InputBox.Font = new Font("SF Mono", 10.5F, FontStyle.Regular, GraphicsUnit.Point);
+            InputBox.Location = new Point(24, 139);
+            InputBox.Multiline = true;
+            InputBox.Name = "InputBox";
+            InputBox.PlaceholderText = "Please enter a mathematical expresion (e.g. 4 + 4 * 4)...";
+            InputBox.ScrollBars = ScrollBars.Vertical;
+            InputBox.Size = new Size(1040, 84);
+            InputBox.TabIndex = 4;
+            // 
+            // Previous
+            // 
+            Previous.Font = new Font("Noto Sans", 10F, FontStyle.Regular, GraphicsUnit.Point);
+            Previous.Location = new Point(297, 156);
+            Previous.Name = "Previous";
+            Previous.Size = new Size(184, 50);
+            Previous.TabIndex = 1;
+            Previous.Text = "<<Prev";
+            Previous.UseVisualStyleBackColor = true;
+            Previous.Click += PreviousClick;
+            // 
+            // Next
+            // 
+            Next.Font = new Font("Noto Sans", 10F, FontStyle.Regular, GraphicsUnit.Point);
+            Next.Location = new Point(580, 156);
+            Next.Name = "Next";
+            Next.Size = new Size(184, 50);
+            Next.TabIndex = 1;
+            Next.Text = "Next>>";
+            Next.UseVisualStyleBackColor = true;
+            Next.Click += NextClick;
+            // 
+            // groupBox1
+            // 
+            groupBox1.Controls.Add(DetailedOutput);
+            groupBox1.Controls.Add(Previous);
+            groupBox1.Controls.Add(Next);
+            groupBox1.Font = new Font("Noto Sans", 10F, FontStyle.Regular, GraphicsUnit.Point);
+            groupBox1.Location = new Point(12, 515);
+            groupBox1.Name = "groupBox1";
+            groupBox1.Size = new Size(1064, 223);
+            groupBox1.TabIndex = 7;
+            groupBox1.TabStop = false;
+            groupBox1.Text = "Detailed progress in parsing the input:";
+            // 
+            // groupBox2
+            // 
+            groupBox2.Controls.Add(BasicOutput);
+            groupBox2.Font = new Font("Noto Sans", 10F, FontStyle.Regular, GraphicsUnit.Point);
+            groupBox2.Location = new Point(12, 379);
+            groupBox2.Name = "groupBox2";
+            groupBox2.Size = new Size(1064, 130);
+            groupBox2.TabIndex = 8;
+            groupBox2.TabStop = false;
+            groupBox2.Text = "Summarized result:";
+            // 
+            // groupBox3
+            // 
+            groupBox3.Font = new Font("Noto Sans", 10F, FontStyle.Regular, GraphicsUnit.Point);
+            groupBox3.Location = new Point(12, 107);
+            groupBox3.Name = "groupBox3";
+            groupBox3.Size = new Size(1064, 130);
+            groupBox3.TabIndex = 9;
+            groupBox3.TabStop = false;
+            groupBox3.Text = "Input";
+            // 
+            // groupBox4
+            // 
+            groupBox4.Controls.Add(FormattedInput);
+            groupBox4.Font = new Font("Noto Sans", 10F, FontStyle.Regular, GraphicsUnit.Point);
+            groupBox4.Location = new Point(12, 243);
+            groupBox4.Name = "groupBox4";
+            groupBox4.Size = new Size(1064, 130);
+            groupBox4.TabIndex = 10;
+            groupBox4.TabStop = false;
+            groupBox4.Text = "Formatted input:";
+            // 
+            // FormattedInput
+            // 
+            FormattedInput.BackColor = Color.White;
+            FormattedInput.Font = new Font("SF Mono", 10.5F, FontStyle.Regular, GraphicsUnit.Point);
+            FormattedInput.ForeColor = SystemColors.MenuHighlight;
+            FormattedInput.Location = new Point(12, 34);
+            FormattedInput.Multiline = true;
+            FormattedInput.Name = "FormattedInput";
+            FormattedInput.PlaceholderText = "The format of the expression will be displayed here. " + Environment.NewLine + "For instance, 4+4*4 will be formatted to i+i*i";
+            FormattedInput.ReadOnly = true;
+            FormattedInput.ScrollBars = ScrollBars.Vertical;
+            FormattedInput.Size = new Size(1040, 84);
+            FormattedInput.TabIndex = 0;
+            // 
+            // ExpressionParser
+            // 
+            AutoScaleDimensions = new SizeF(11F, 24F);
+            AutoScaleMode = AutoScaleMode.Font;
+            ClientSize = new Size(1088, 804);
+            Controls.Add(label1);
+            Controls.Add(InputBox);
+            Controls.Add(button2);
+            Controls.Add(button1);
+            Controls.Add(groupBox1);
+            Controls.Add(groupBox2);
+            Controls.Add(groupBox3);
+            Controls.Add(groupBox4);
+            KeyPreview = true;
+            MaximumSize = new Size(1110, 860);
+            MinimumSize = new Size(1110, 860);
+            Name = "ExpressionParser";
+            Text = "Task 2 - Expression Parser (Author: 0x00ac3375)";
+            groupBox1.ResumeLayout(false);
+            groupBox1.PerformLayout();
+            groupBox2.ResumeLayout(false);
+            groupBox2.PerformLayout();
+            groupBox4.ResumeLayout(false);
+            groupBox4.PerformLayout();
+            ResumeLayout(false);
+            PerformLayout();
+        }
+
+        #endregion
+        private Button button1;
+        private Button button2;
+        private TextBox DetailedOutput;
+        private Label label1;
+        private TextBox BasicOutput;
+        private TextBox InputBox;
+        private Button Previous;
+        private Button Next;
+        private GroupBox groupBox1;
+        private GroupBox groupBox2;
+        private GroupBox groupBox3;
+        private GroupBox groupBox4;
+        private TextBox FormattedInput;
+    }
+}
+```
+
+#### Program.cs
+
+```csharp
+namespace Task2_LL1Parser
+{
+    internal static class Program
+    {
+        /// <summary>
+        ///  The main entry point for the application.
+        /// </summary>
+        [STAThread]
+        static void Main()
+        {
+            // To customize application configuration such as set high DPI settings or default font,
+            // see https://aka.ms/applicationconfiguration.
+            ApplicationConfiguration.Initialize();
+            Application.Run(new ExpressionParser());
+        }
+    }
+}
+```
+
+### 6. 程序运行结果
+
+![](./task2-1.png)
+
+👆成功
+
+![](./task2-2.png)
+
+👆失败（表达式可以正常求值，但是违背了减号不能用作负号的约定）。
+

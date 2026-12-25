@@ -1,0 +1,113 @@
+---
+title: UVA13045 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, 模拟, C++, 计算几何]
+---
+
+## UVA13045 Drawing Polygon
+
+### 题目描述
+
+Link: [https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=866&page=show_problem&problem=4943](https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=866&page=show_problem&problem=4943)
+
+[PDF](https://uva.onlinejudge.org/external/130/p13045.pdf)
+
+![](./uva13045-1.png)
+
+### 输入格式
+
+![](./uva13045-2.png)
+
+### 输出格式
+
+![](./uva13045-3.png)
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+2
+4 5 0 0
+5 5 0 0
+```
+
+#### 输出 #1
+
+```
+Case #1:
+0.000000 0.000000
+5.000000 0.000000
+5.000000 5.000000
+0.000000 5.000000
+Case #2:
+0.000000 0.000000
+5.000000 0.000000
+6.545085 4.755283
+2.500000 7.694209
+-1.545085 4.755283
+```
+---
+## Solution
+### 题目说明
+已知一个正 $n$ 边形的边长 $l$，以及这个多边形左下角顶点的坐标 $(x,y)$，求这个多边形每个顶点的坐标。
+
+### 分析
+本题属于典型的模拟，从题目描述看，这个过程和 Python 的 turtle 非常类似。
+
+一个正 $n$ 边形的性质包括：
+
+1. 外角和是 $2\pi$，每个外角（也就是绘制相邻两条边时需要转过的角度）皆为 $\dfrac{2\pi}{n}$；
+2. 所有的边长相等。
+
+基于上述两点，绘制多边形时（也就是模拟一只 turtle），自始至终不断更新当前的朝向（角度 $\theta$）以及坐标位置 $(x,y)$。当边长为 $l$，方向的角度为 $\theta$ 时，绘制这条边时...
+
+- $x$ 的值增加 $l\cos\theta$；
+- $y$ 的值增加 $l\sin\theta$；
+
+得到的值即为下一个顶点的坐标。到达下一个顶点后，$\theta$ 角度增加 $\dfrac{2\pi}{n}$，重复这一过程直到绘制完全部顶点即可。由于第一条边和 $x$ 轴平行，因此 $\theta$ 角度初始化为零。
+
+需要说明的是：
+1. 相邻两组数据之间要输出一个空行（这一点在 PDF 题面没有体现）；
+2. 浮点数有正负 $0$ 之分，不能输出 `-0.000000`；
+3. Case 的字母 c 要大写。
+
+### 完整代码
+```cpp
+#include<iostream>
+#include<cmath>
+using namespace std;
+
+const long double pi = 3.1415926535897932385l;
+//(x,y)是起点坐标, n是多边形的边数, l是多边形的边长, t是数据组数
+long double n, l, x, y; int t;
+
+void solve()
+{
+	static int k = 1;
+	cin >> n >> l >> x >> y;
+	printf("Case #%d:\n", k);
+	
+	long double rotationAngle = 2.0 * pi / n;
+	long double direction = 0;
+	for (int i = 1; i <= n; i += 1)
+	{
+		if (fabsl(x) <= 1e-9) x = 0.;
+		if (fabsl(y) <= 1e-9) y = 0.;
+		printf("%.6Lf %.6Lf\n", x, y);
+		x += l * cosl(direction);
+		y += l * sinl(direction);
+		direction += rotationAngle;
+		
+	}
+	cout << endl;
+	k += 1;
+}
+
+int main()
+{
+	cin >> t;
+	for (int i = 1; i <= t; i += 1) solve();
+}
+
+```

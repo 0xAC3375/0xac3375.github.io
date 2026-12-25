@@ -1,0 +1,250 @@
+---
+title: 题目合集 1
+authors: [0xac3375]
+tags: [数据结构] 
+---
+
+## 题目
+
+设计一种方法来自动绘制各种常见时间复杂度的函数图像。要求：
+
+1. 编制一个程序，自动给出一系列自变量所对应的函数值，要求函数自变量的数目是一个参数。
+2. 如何把生成的这些值保存到一个文件中？
+3. 设计一个方法，依据所生成的数据纯文本文件转换成一个 Microsoft Office Excel 文件；或者由第1步的程序直接生成相应的 Microsoft Office Excel 文件。
+4. 利用 Microsoft Office Excel 生成相应函数的图像。是否可以在一张图示之上，同时生成这5个函数的图像。给出你的方法的步骤。
+5. 利用其它工具来自动生成这张图示，详细叙述你的方法与步骤。
+
+## Solution
+
+要求实现文件读写以及图表的绘制，可以使用下列工具完成：
+
+- C++（编辑器为 Visual Studio 2022），仅用于生成数据；
+- Python（编辑器为 Visual Studio 2022），生成数据+制作图表；
+- Mathematica，生成数据+制作图表；
+- MATLAB，生成数据+制作图表；
+- Desmos，仅用于绘制图表；
+- GeoGebra，仅用于绘制图表。
+
+::::tip[提示]
+本实验使用的 C++ 编译器为 Visual Studio 2022，也可使用 Dev-C++ 替代。
+::::
+
+下面对每个软件完成任务的方式进行介绍。
+
+### 1. C++
+
+根据题意，这些函数的定义域是 $[0,+\infty)$，因此程序需要用户输入一个数据 $a$ 表示范围（可以是整型，也可以是浮点型）。在给定的范围内，我们取求值的区间间隔为 $0.01$，利用循环 `for(double x=1.0;x<=a;x+=0.01)` 即可实现输出一系列函数值。
+
+想要实现内容的对齐输出，在输出位数不多的情况下，可以使用制表符 `\t` 对齐输出，也可以搭配使用 `iomanip` 头文件中的 `left` 标识符和 `setw` 函数控制输出宽度实现对齐输出。循环对函数进行求值的过程中，程序会一边在控制台窗口输出函数值，一边在文件 `data.csv` 中将这些函数值使用逗号分隔的方式写入文件。
+
+程序执行完毕前，系统会调用系统函数 `system` 使用 Microsoft Excel 打开这个 `.csv` 文件。参考代码如下：
+```cpp
+//program-01
+#pragma warning(disable:4996)
+#include<stdio.h>
+#include<math.h>
+#include<stdlib.h>
+#include<iostream>
+#include<iomanip>
+#define pow2(x) (pow(2.0,(x)))
+#define cube(x) (pow((x),3.0)/2.0l)
+#define square(x) (5.0*(x)*(x))
+#define times(x) (100.0*(x))
+#define ln(x) (200.0*log(x))
+using namespace std;
+int problem1(void)
+{
+	double range;
+	cout << "请输入数据x的范围:" << endl;
+	cin >> range;
+	FILE* fp = fopen("data.csv","w");
+	if (fp == nullptr)
+	{
+		printf("Unable to save to file.\n");
+		return 1;
+	}
+	cout << "+------------------+------------------+------------------+------------------+------------------+------------------+" << endl;
+	cout << setfill(' ') << left << setw(19) << "| x Value" << setw(19) << "| 2^x" << setw(19) << "| x^3/2" << setw(19) << "| 5x^2" << \
+		setw(19) << "| 100x" << setw(19) << "| 200ln(x)" << setw(19) << "|" << endl;
+	fprintf(fp, "x,2^x,x^3/2,5x^2,100x,200ln(x)\n");
+	for (double x = 1.0; x <= range; x += 0.01)
+	{
+		cout << "+------------------+------------------+------------------+------------------+------------------+------------------+" << endl;
+		cout << left << setw(0) << "| " << setw(17) << fixed << setprecision(2) << x << setw(0)<< "| " << setw(17) << pow2(x) << setw(0) << "| " <<setw(17) << cube(x) << setw(0) << "| "<<setw(17)  << square(x) << setw(0) << "| " << setw(17) << times(x) << setw(0) << "| " << setw(17) << ln(x) << setw(0) << "| " << endl;
+		fprintf(fp,"%.2lf,%.2lf,%.2lf,%.2lf,%.2lf,%.2lf\n", x, pow2(x), cube(x), square(x), times(x), ln(x));
+	}
+	cout << "+------------------+------------------+------------------+------------------+------------------+------------------+" << endl;
+	fclose(fp);
+	system("start excel data.csv");
+	return 0;
+}
+int main(){ problem1();}
+```
+
+运行结果如下，即得到了一张函数值的控制台表格以及记录有这些数值的csv文件。将csv文件保存为xlsx格式后，即可使用Excel创建图表。
+
+![](./task1-1.png)
+
+![](./task1-2.png)
+
+![](./task1-3.png)
+
+### 2. Python
+
+Python 语言可以使用类似于 C++ 的语法定义文件流对象进行文件读写。内置的模块 `matplotlib` 可以用于绘制函数图像，而 `pandas` 模块则可以将 `csv` 文件转化为 xlsx 文档。
+
+#导入模块
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import math as m
+import os
+
+想要按照类似于C++的方法一边保存文件一边在终端保存结果，可以参考下面的代码。这里的变量 `fp` 类似于 C++ 的文件指针，`rg` 是用户输入的值，表示指定的范围是 `0~fp`。
+
+Python 的 `print` 类似于 C++ 的 `printf`，可以使用带有百分号的字符串实现数值的格式化输出，但是语法上和 `printf` 有一定差异。当需要格式化输出多个值时，需要将一个百分号紧跟在字符串末的引号后面，用括号把所有要输出的值放在中间，这一点需要注意。
+
+```python
+rg=float(input("请输入一个数值, 表示作图的范围:"))
+#进行文件读写
+with open("dataset.csv","w") as fp:
+    x=1.0
+    fp.write("x,2^x,x^3/2,5x^2,100x,log2(x)\n")
+    print("x\t2^x\tx^3/2\t5x^2\t100x\tlog2(x)")
+    while(x<=rg):
+print("%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f"%(x,pow2(x),cube(x),
+square(x),times(x),200*log2(x))) fp.write("%.2f,%.2f,%.2f,%.2f,%.2f,%.2f\n"%(x,pow2(x),cube(x),
+square(x),times(x),200*log2(x)))
+        	x+=0.01
+    fp.close()
+```
+
+使用 Python 的 `matplotlib` 模块绘制函数图像，需要定义画布对象和坐标轴对象以及待绘制的函数。绘图时，使用 `plot` 函数将多个函数的函数图像绘制在同一个坐标轴即可。
+
+```python
+#定义函数
+def pow2(x):return pow(2,x)
+def cube(x):return pow(x,3)/2.0
+def square(x):return 5.0*pow(x,2)
+def times(x):return 100*x
+def log2(x):return m.log(x)/m.log(2)
+#创建图形对象和坐标系对象
+fig,ax=plt.subplots()
+#定义x的范围
+X=np.linspace(1,rg,1000)
+#绘制图像
+ax.plot(X,pow2(X),label='y=2^x')
+ax.plot(X,cube(X),label='y=x^3/2')
+ax.plot(X,square(X),label='y=5x^2')
+ax.plot(X,times(X),label='y=100x')
+ax.plot(X,200.*np.log(X),label='y=200 log2(x)')
+#添加图例
+ax.legend()
+#显示图像
+plt.show()
+```
+
+上面的代码中，`linspace` 函数的三个参量分别表示作图区间的左端值、右端值以及采样次数。例如 `np.linspace(1,11,1000)` 表示将定义域 $[1,11]$ 这个区间等分为 $1000$ 份（每一份的长度是 $0.01$），按照 $0.01$ 为间隔对图象上的点进行采样，描点绘制。`Plot` 函数中的前两个参量分别是自变量和函数表达式，第三个参量`label` 表示函数名称，在这里我们选择直接用函数表达式进行命名。
+
+使用 Python 的 `pandas` 模块可以将 csv 文件转化为 xlsx 文件。使用函数 `read_csv` 读取 `csv` 文件后，使用函数 `to_excel` 转化为 Excel 文档即可。
+
+```python
+#将csv文件转化为Excel文档
+#读取csv文件
+df=pd.read_csv("dataset.csv")
+#保存到Excel文档
+df.to_excel("dataset.xlsx",index=False)
+#调用系统命令打开文件
+os.system("start excel dataset.xlsx")
+```
+
+程序运行结果如下：
+ 
+![](./task1-4.png)
+ 
+![](./task1-5.png)
+
+![](./task1-6.png)
+ 
+### 3. Mathematica
+
+作为一款广泛使用的数学计算软件，Mathematica 具有包括文件读写和绘制图像等多种功能。文件读写的语法法和大多数主流编程语言类似，但不完全相同。
+要将多个一元函数绘制在同一个坐标系下，可以采用下面的代码：
+
+```mathematica
+Plot[{2^x, x^3/2, 5 x^2, 100 x, 200 Log2[x]}, {x, 1, 10.5}, 
+PlotLegends -> {"y=2^x", "y=x³/2", "y=5x²", "y=100x", "y=200log2(x)"}]
+```
+
+在上面的代码中，第一对花括号中的五个表达式对应着要绘制的五个函数，第二个花括号中的 `{x,1,10.5}` 表示要绘制 $1≤x≤10.5$ 范围内的图像，`Plotlegends` 与 Python 代码的 `label` 选项类似，用于生成图像的标签。上述代码执行后，能够得到下面的图像。
+
+![](task1-7.png)
+    
+Mathematica 的文件读写通过函数 `OpenWrite` , `OpenRead`, `OpenAppend` 来实现，三种函数相当于 C++ 的 `fopen` 使用 `w`、`r`、`a` 三种模式打开文件。
+
+本实验需要导出数据文件，因此我们使用 `OpenWrite` 函数。
+
+`OpenWrite` 函数接受一个字符串参数，表示文件名。写入文件时，函数 `ToString` 可以将任何对象转化为字符串，计算出五种函数的浮点值，作为字符串写入文件用逗号分隔即可得到满足要求的输出文件。和 C++ 类似，文件导出完毕，需要调用 `Close` 关闭文件。
+
+值得注意的是：
+-	Mathematica允许省略乘号（星号），此时变量名之间需要有一个空格；
+-	Mathematica的for循环和C++有所不同，循环体在Mathematica中，属于for循环的第四个参量；
+-	WriteString的用法和fprintf基本相同；
+-	函数N可用于计算表达式的数值值，如果不指定精度会默认输出6位有效数字。
+
+```mathematica
+fp = OpenWrite["D:\\dataset.csv"];
+WriteString[fp, "x,y=2^x,y=x^3/2,y=5x^2,y=100x,y=200log2(x)\n"];
+For[i = 1, i <= 11, i += 1/100, WriteString[fp, ToString[N[i]]]; 
+ WriteString[fp, ","];
+ WriteString[fp, ToString[N[2^i]]]; WriteString[fp, ","];
+ WriteString[fp, ToString[N[i^3/2]]]; WriteString[fp, ","];
+ WriteString[fp, ToString[N[5 i^2]]]; WriteString[fp, ","];
+ WriteString[fp, ToString[N[100 i]]]; WriteString[fp, ","];
+ WriteString[fp, ToString[N[200 Log2[i]]]]; WriteString[fp, "\n"]]
+Close[fp];
+```
+
+如果要求在程序窗口中输出结果，可以使用Mathematica的Print函数输出，代码如下：
+
+```mathematica
+For[i = 1, i <= 11, i += 1/100,
+ Print[i, " / ", N[2^i], " / ", N[i^3/2], " / ", N[5 i^2], " / ", N[100 i], " / ", N[200 Log2[i]]]]
+```
+
+### 4. MATLAB
+
+作为高级计算软件的又一代表，MATLAB 从语法规则上看可以算是 C++ 和 Python 的杂交产物。当需要用户输入数值时，系统可以通过 `input` 函数直接将输入在命令窗口的内容传递给变量，变量的类型也会据此自动确定（浮点型/字符串型/整型），类似于 Python。当需要进行文件读写时，MATLAB 使用 `fopen`/`fprintf`/`fclose` 函数，语法规则和C++完全相同。
+
+值得注意的是，`fprintf` 可以在没有文件指针的情况下正常工作，若没有文件指针，则fprintf中的内容会被直接输出在控制台上。
+
+重复计算、输出数值需要使用 `for` 循环，在 MATLAB 中，`for` 循环不需要圆括号和花括号，直接将初始值、终值和步长用冒号分割赋值给变量即可，因此比 C++ 的 `for` 循环要简洁。需要说明的是，MATLAB 的 `for` 和 `while` 循环需要用 `end` 与之匹配，这是很多初学者容易忘记的。绘制包含多个函数的图像时，直接使用`plot` 函数即可。`Plot` 函数的语法规则是 `plot(第1个自变量，第1个函数，第2个自变量，第2个函数,…,第n个自变量, 第n个函数)`。
+
+```matlab
+x=input("请输入一个数值:");
+fp=fopen("dataset.txt","w");
+fprintf(fp,"x,2^x,x^3/2,5x^2,100x,200log2(x)\n");
+for a=1:0.01:x %相当于C++的 for(a=1;a<=x;a+=0.01)
+fprintf(fp,"%.4f,%.4f,%.4f,%.4f,%.4f,%.4f\n",a,power(2,a),power(a,3)/2.0, 5.0*power(a,2),100*a,200*log2(a));
+fprintf("%.4f,%.4f,%.4f,%.4f,%.4f,%.4f\n",a,power(2,a),power(a,3)/2.0, 5.0*power(a,2),100*a,200*log2(a))
+end
+fclose(fp);
+
+t=1:0.01:x;
+plot(t,power(2,t),t,power(t,3)/2.0,t,5.0*power(t,2),t,100.0*t,t,200*log2(t))
+```
+
+![alt text](./task1-8.png)
+
+![alt text](./task1-9.png)
+ 
+`Fprintf` 保存得到的 csv 文件与 Mathematica, Python类似，不再赘述。
+
+### 5. desmos和Geogebra
+
+作为UI界面高度相似的两种“单纯”的画图软件，此类软件不需要用户编写代码，只需要在软件中输入函数表达式，即可得到函数图像：
+ 
+![alt text](./task1-10.png)
+
+![alt text](./task1-11.png)
+

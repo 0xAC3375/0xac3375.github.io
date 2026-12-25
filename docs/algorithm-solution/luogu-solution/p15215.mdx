@@ -1,0 +1,241 @@
+---
+title: P15215 题解
+author: [0x00ac3375]
+tags: [洛谷, 算法题解, 模拟, Csharp, 408]
+---
+
+## P15215 [NWERC 2025] Juggling Keys
+
+Link: [https://www.luogu.com.cn/problem/P15215](https://www.luogu.com.cn/problem/P15215)
+
+### 题目描述
+
+接近一百人参与使 NWERC 成为可能——组织者、志愿者、评委、系统和流媒体团队，以及最后但同样重要的 DOMjudge 团队，他们负责评判系统。他们每年都参加 NWERC，并且在那里总是玩得很开心！
+
+DOMjudge 团队成员喜欢在 NWERC 期间合租一套公寓，但通常没有足够的钥匙供每人一把。这可能会让后勤变得有些棘手：有些人喜欢早早出门吃早餐，其他人则在圣诞市场待到很晚，还有一些人可能回公寓快速午睡。如果有人返回公寓时另一个人已经在公寓里，他们可以按门铃，然后会被放进去。然而，如果有人返回时公寓是空的，他们就需要随身带一把钥匙。
+
+给定每个人外出旅行的时间，确定每个人何时应该随身带一把钥匙，以便每个人都能进入公寓而不会被（暂时）锁在门外。
+
+![](./p15215-1.png)
+
+图 J.1：样例输入 $1$ 的示意图，有 $3$ 个 DOMjudge 团队成员，$2$ 把钥匙，总共 $5$ 次旅行。携带钥匙的旅行用粗体显示。有两次，一个人回到空房子，必须使用自己的钥匙开门。
+
+### 输入格式
+
+输入包括：
+* 一行三个整数 $n$ 、$k$ 和 $q$ （$1 \le k \le n \le 10^5$，$1 \le q \le 10^5$ ），表示 DOMjudge 团队成员的数量、钥匙的数量和旅行的数量。
+* $q$ 行，每行三个整数 $p$ 、$l$ 和 $r$ （$1 \le p \le n$，$0 \le l < r \le 10^9$ ），描述一次旅行，其中人员 $p$ 在时间 $l$ 离开，在时间 $r$ 返回。
+
+任何时候，最多只有一个人到达或离开。
+
+保证对于每个人，他们的旅行不会接触或重叠。
+
+### 输出格式
+
+如果可能分配钥匙使得没有人被锁在门外，输出一个长度为 $q$ 的字符串，其中每个字符是 `0` 或 `1` 。如果进行第 $i$ 次旅行（按输入顺序）的人应该随身带一把钥匙，则字符串的第 $i$ 个字符是 `1` 。否则，输出 `0`。
+如果有多个有效解决方案，你可以输出其中任意一个。
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+3 2 5
+3 0 9
+1 2 18
+2 4 7
+3 12 22
+2 14 20
+```
+
+#### 输出 #1
+
+```
+01110
+```
+
+### 输入输出样例 #2
+
+#### 输入 #2
+
+```
+2 1 2
+1 2 4
+2 1 3
+```
+
+#### 输出 #2
+
+```
+01
+```
+
+### 输入输出样例 #3
+
+#### 输入 #3
+
+```
+2 1 3
+1 1 5
+2 2 3
+2 4 6
+```
+
+#### 输出 #3
+
+```
+impossible
+```
+
+---
+## Solution
+
+强烈建议备考 408 的人认真做一下这道题。
+
+### 1. 题意
+
+一个公寓，里面有人时没带钥匙者可以按门铃进入，否则就会被锁在外面。
+
+已知大家外出和归来的时刻以及钥匙的数量，判断是否有一种方案保证不会有人被锁在外面苦等。
+
+### 2. 分析
+
+纯模拟。
+
+假设问题有解，把大家外出和归来的时间按照发生的时刻排序，然后根据事件属性（离开还是回来）为需要钥匙的人分配钥匙。如此一来第一遍下来就统计出至少需要多少把钥匙，再去判断钥匙够不够就可以了。总的来说，第一遍扫描可以理解为“预分配”或者“拟分配”。
+
+第二遍扫描就是实打实模拟真实的分配了。具体说来，如果模拟过程中，某个时刻有归来事件但是房间里人数为 $0$ 就需要分配一把钥匙，这个过程可以通过定义一个整数变量作为计数器（初始值是总人数）来维护。
+
+特别注意！如果有一个持有钥匙的人回来了，那么接下来只要他不出门，他的钥匙是可以被**回收**然后分配给其他将要外出的人，这是一个坑点，对应于代码里的 `keys++`。
+
+如果某个时刻发现分配出去的钥匙数量超过初始的上限了，就说明无解了。
+
+### 3. 代码
+
+```csharp
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+public class P15215
+{
+    public struct Event
+    {
+        public long t;   // Time
+        public int type; // Type: -1 for start, 1 for end
+        public int idx;  // Original index of the query
+    }
+
+    static string ReadToken()
+    {
+        int c = Console.Read();
+        while (c != -1 && char.IsWhiteSpace((char)c))
+        {
+            c = Console.Read();
+        }
+        if (c == -1)
+        {
+            return null;
+        }
+        StringBuilder sb = new StringBuilder();
+        while (c != -1 && !char.IsWhiteSpace((char)c))
+        {
+            sb.Append((char)c);
+            c = Console.Read();
+        }
+        return sb.ToString();
+    }
+
+    public static void Main(string[] args)
+    {
+        string sn = ReadToken();
+        if (sn == null) return;
+        int n = int.Parse(sn);
+        int k = int.Parse(ReadToken());
+        int q = int.Parse(ReadToken());
+
+        // List to store events, equivalent to vector<Event> ev
+        List<Event> ev = new List<Event>(2 * q);
+
+        for (int i = 0; i < q; ++i)
+        {
+            // Read p, l, r
+            int p = int.Parse(ReadToken());
+            long l = long.Parse(ReadToken());
+            long r = long.Parse(ReadToken());
+
+            // Add start event (type -1) and end event (type 1)
+            ev.Add(new Event { t = l, type = -1, idx = i });
+            ev.Add(new Event { t = r, type = 1, idx = i });
+        }
+
+        // Sort events using the custom comparator logic
+        ev.Sort((a, b) =>
+        {
+            if (a.t != b.t) return a.t.CompareTo(b.t);
+            return b.type.CompareTo(a.type);
+        });
+
+        int[] ans = new int[q];
+        int cnt = n;
+
+        // First pass to determine which queries successfully occupied a locker
+        foreach (var e in ev)
+        {
+            if (e.type == -1)
+            {
+                cnt--;
+            }
+            else
+            {
+                if (cnt == 0) ans[e.idx] = 1;
+                cnt++;
+            }
+        }
+
+        int keys = k;
+        bool ok = true;
+
+        // Second pass to verify if the key constraint is met
+        foreach (var e in ev)
+        {
+            if (e.type == -1)
+            {
+                if (ans[e.idx] != 0)
+                {
+                    keys--;
+                    if (keys < 0)
+                    {
+                        ok = false;
+                        break;
+                    }
+                }
+            }
+            else if (ans[e.idx] != 0)
+            {
+                keys++;
+            }
+        }
+
+        if (ok)
+        {
+            foreach (int x in ans)
+            {
+                Console.Write(x);
+            }
+        }
+        else
+        {
+            Console.Write("impossible");
+        }
+    }
+}
+```
+
+### 4. 轶事
+
+做完这道题再去回顾一下整个过程，你会发现这道题其实就是 408 的操作系统部分的读写者问题里，读者优先策略的翻版。
+
+读者优先策略的核心机制是**第一个来的加锁，最后一个走的解锁**。至于说如何维护“第一个来的”和“最后一个走的”，答案是用一个计数器，有进程读取时加 $1$，进程结束读取时减 $1$，和本题的代码实现如出一辙。
+
+换言之这道题如果换一个文件读取的背景，最后就是在求**哪些进程需要主动加读锁**。除此以外，钥匙允许共享，可被回收再分配供他人使用的机制也和操作系统的共享资源分配存在异曲同工之处。

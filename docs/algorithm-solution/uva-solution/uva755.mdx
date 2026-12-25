@@ -1,0 +1,142 @@
+---
+title: UVA755 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, C++]
+---
+
+## UVA755 487--3279
+
+### 题目描述
+
+Link: [https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=9&page=show_problem&problem=696](https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=9&page=show_problem&problem=696)
+
+[PDF](https://uva.onlinejudge.org/external/7/p755.pdf)
+
+![](./uva755-1.png)
+
+### 输入格式
+
+![](./uva755-2.png)
+
+### 输出格式
+
+![](./uva755-3.png)
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+1
+12
+4873279
+ITS-EASY
+888-4567
+3-10-10-10
+888-GLOP
+TUT-GLOP
+967-11-11
+310-GINO
+F101010
+888-1200
+-4-8-7-3-2-7-9-
+487-3279
+```
+
+#### 输出 #1
+
+```
+310-1010 2
+487-3279 4
+888-4567 3
+```
+
+---
+## Solution
+### 题意
+
+本题单个 checkpoint 包含多组数据，在每一组数据中...
+- 会先输入一个整数 $n$，此后会输入 $n$ 个包含字母、数字和横线的字符串；
+- 将这些字符串按照给定的对应法则转化为整数后，输出重复的电话号码有哪些，重复了多少次（按照号码升序输出）。如果没有重复，输出 `No duplicate.`。
+
+### 分析
+
+#### 1. 原始输入转化为整数数值
+
+原始输入除了横线外，包含 7 个（数字或字母）的字符。可以先定义一个初始为 $0$ 的整数值。每读到一个有效的字符，就将该数值乘以 $10$，加上对应的数字。由此以来读取完 $7$ 个有效字符后，就能够得到一个最多 $7$ 位的数值（若不足 $7$ 位，输出需要补上前导 $0$）。参考代码：
+```cpp
+int len = ln.length(), val = 0;
+for (int j = 0; j <= len - 1; j += 1)
+{
+	if (ln[j] >= 'A' and ln[j] <= 'Z' or ln[j] >= '0' and ln[j] <= '9')
+	{
+		val *= 10;
+		if (ln[j] == '0') val += 0;
+		if (ln[j] == '1') val += 1;
+		if (ln[j] >= 'A' && ln[j] <= 'C' || ln[j] == '2') val += 2;
+		if (ln[j] >= 'D' && ln[j] <= 'F' || ln[j] == '3') val += 3;
+		... ...
+		if (ln[j] >= 'W' && ln[j] <= 'Y' || ln[j] == '9') val += 9;
+	}
+}
+cnt[val] += 1;
+```
+#### 2. 统计
+
+本题中所有的电话号码转化完毕后均为可能包含前导 $0$ 的正好 $7$ 位数字，因此可以考虑直接使用“桶思想”，构造一个长度为 $10^7$ 的整数数组来存储每个电话号码的出现频次，如果有出现频次大于等于 $2$ 的，就按照对应的格式输出即可。
+
+#### 3. 判断无解
+判断无解最通常的方法是循环开始前定义一个 `bool` 变量（初始化为 0），一旦循环过程中输出了符合题意的答案就置为 1。循环结束后如果这个变量仍然为 0 就输出无解。
+
+#### 4. 注意事项
+
+1. 大数组必须创建为全局数组，若放在主函数内会导致段错误；
+2. 在第 1 条的条件下，由于多组数据，每组数据完毕后一定要用 `memset` 函数清空数组；
+3. 单个测试点多组数据，相邻两组数据之间要输出一个空行，最后一组数据完毕后不需要输出额外的空行，因此需要**判断当前处理完毕的数据是不是最后一组数据**（这个坑点不太容易注意到，也是导致 Presentation Error 的罪魁祸首之一）。
+
+### 代码
+```cpp
+#include<bits/stdc++.h>
+using namespace std;
+
+int cnt[10000010], t, n;
+string ln;
+
+int main()
+{
+	cin >> t;
+	while (t)
+	{
+		memset(cnt, 0, sizeof(cnt));
+		cin >> n;
+		for (int i = 1; i <= n; i += 1)
+		{
+			cin >> ln;
+			int len = ln.length(), val = 0;
+			for (int j = 0; j <= len - 1; j += 1)
+			{
+				if (ln[j] >= 'A' and ln[j] <= 'Z' or ln[j] >= '0' and ln[j] <= '9')
+				{
+					val *= 10;
+					if (ln[j] == '0') val += 0;
+					if (ln[j] == '1') val += 1;
+					if (ln[j] >= 'A' && ln[j] <= 'C' || ln[j] == '2') val += 2;
+					if (ln[j] >= 'D' && ln[j] <= 'F' || ln[j] == '3') val += 3;
+					if (ln[j] >= 'G' && ln[j] <= 'I' || ln[j] == '4') val += 4;
+					if (ln[j] >= 'J' && ln[j] <= 'L' || ln[j] == '5') val += 5;
+					if (ln[j] >= 'M' && ln[j] <= 'O' || ln[j] == '6') val += 6;
+					if (ln[j] >= 'P' && ln[j] <= 'S' || ln[j] == '7') val += 7;
+					if (ln[j] >= 'T' && ln[j] <= 'V' || ln[j] == '8') val += 8;
+					if (ln[j] >= 'W' && ln[j] <= 'Y' || ln[j] == '9') val += 9;
+				}
+			}
+			cnt[val] += 1;
+		}
+		bool flag = 0;
+		for (int i = 0; i <= 9999999; i += 1) if (cnt[i] >= 2) { printf("%03d-%04d %d\n", i / 10000, i % 10000, cnt[i]); flag = 1; }
+		if (flag == 0) cout << "No duplicates." << endl;
+		if (t) cout << endl;
+		t -= 1;
+	}
+}
+```

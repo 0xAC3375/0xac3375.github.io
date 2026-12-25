@@ -1,0 +1,93 @@
+---
+title: UVA13185 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, 模拟, python]
+---
+
+## UVA13185 DPA Numbers I
+
+### 题目描述
+
+Link: [https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=871&page=show_problem&problem=5096](https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=871&page=show_problem&problem=5096)
+
+[PDF](https://uva.onlinejudge.org/external/131/p13185.pdf)
+
+![](./uva13185-1.png)
+
+### 输入格式
+
+![](./uva13185-2.png)
+
+### 输出格式
+
+![](./uva13185-3.png)
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+10
+5
+6
+16
+18
+21
+28
+29
+30
+40
+43
+```
+
+#### 输出 #1
+
+```
+deficient
+perfect
+deficient
+abundant
+deficient
+perfect
+deficient
+abundant
+abundant
+deficient
+```
+### 说明/提示
+
+$1 \leqslant t \leqslant 500$，$2 \leqslant n \leqslant 10^3$。
+
+---
+## Solution
+### 大致题意
+输入不超过 $500$ 个 $2\sim1000$ 以内的正整数，判断输入的这些数是盈数还是亏数，还是完全数。
+
+### 分析
+本题的数据范围和常数都不大，直接暴力枚举这个数的真因数，累加求和，再和这个数本身比较大小即可。
+
+#### 技巧：
+1. $1000$ 以内的完美数只有三个，分别是 $6,28,496$。
+2. 如果输入的数是奇数，则只需枚举不超过这个数一半的奇数即可，从而减少枚举次数。
+
+### Python 代码
+```python
+perfect={6,28,496}
+t=int(input())
+for i in range(t):
+    try:
+        tot=0
+        s=int(input())
+        if(s in perfect):
+            print("perfect")
+            continue
+        if(s%2):
+            for j in range(1,1+s//2,2):
+                if(s%j==0):tot+=j
+        else:
+            for j in range(1,1+s//2,1):
+                if(s%j==0):tot+=j
+        if(tot<s):print("deficient")
+        else:print("abundant")
+    except EOFError:break
+```

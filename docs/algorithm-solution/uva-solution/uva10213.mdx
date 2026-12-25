@@ -1,0 +1,117 @@
+---
+title: UVA10213 题解
+author: [0x00ac3375]
+tags: [UVA题解, 算法题解, 组合数学, C++]
+---
+
+## UVA10213 多少块土地 How Many Pieces of Land ?
+
+### 题目描述
+
+Link: [https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=14&page=show_problem&problem=1154](https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=14&page=show_problem&problem=1154)
+
+[PDF](https://uva.onlinejudge.org/external/102/p10213.pdf)
+
+![](./uva10213-1.png)
+
+### 输入格式
+
+![](./uva10213-2.png)
+
+### 输出格式
+
+![](./uva10213-3.png)
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+4
+1
+2
+3
+4
+```
+
+#### 输出 #1
+
+```
+1
+2
+4
+8
+```
+
+---
+## Solution
+### 题目描述
+有一块椭圆形的土地，在椭圆周上取 $n$ 个点，并将这 $n$ 个点两两连线构成 $\dfrac{n(n-1)}{2}$ 条线段。求这些线段最多能将这个椭圆分成多少部分。
+
+### 分析
+
+对于这种分割问题，最多块数 $A$ 的通解公式为：
+
+$$
+A=C^4_n+C^2_n+2=(n^4-6n^3+23n^2-18n+24)/24
+$$
+
+由于这里的 $n$ 在 $32$ 位整型的范围 $[1,2^{31}-1]$ 内，按照“最不利原则”并对照上述公式，最大可能的答案不会超过
+
+$$
+(2^{31}-1)^4/24<(2^{31})^4=2^{124}<2^{127}-1
+$$
+
+因此对于使用 C++ 的选手而言，在不使用高精度的情况下，一种较为冷门的做法是使用 `__int128` 类型（即 $128$ 位整型，俗称 long long long 或者“长长长整型”）。
+
+**需要注意的是：**
+
+1. `printf`，`scanf`，`pow`，`cin` 等常用函数并不适用于 `__int128` 类型，因此需要自行设计输入输出函数。
+
+2. `__int128` 适用于大多数 Online Judge，但是某些编译器不支持（比如微软的 Visual Studio 2022），Dev-C++ 支持。
+
+### 代码
+```cpp
+#include<bits/stdc++.h>
+
+void input(__int128 &x)
+{
+	x=0;
+	int f=1;
+	char ch=getchar();
+	while (!isdigit(ch))
+	{
+		if (ch=='-') f=-1;
+		ch=getchar();
+	}
+	while(isdigit(ch))
+	{
+		x=x*10+ch-48;
+		ch=getchar();
+	}
+	x*=f;
+}
+
+inline void output(__int128 x)
+{
+	if(x<0){
+		putchar('-');
+		x=-x;
+	}
+	if(x>9) output(x/10);
+	putchar(x%10+'0');
+}
+
+int main() 
+{
+	int t;
+	__int128 n;
+	scanf("%d",&t);
+	for(int i=1;i<=t;i+=1)
+	{
+		input(n);
+		output(((__int128)n*n*n*n-6*n*n*n+23*n*n-18*n+24)/24);
+		putchar(10);
+	}
+}
+```

@@ -1,0 +1,118 @@
+---
+title: AtCoder past 2022-03-g 题解
+authors: [0xac3375]
+tags: [AtCoder题解, 算法题解, 牛顿法, 二分法, C++] 
+---
+
+## AT_past202203_g 方程式
+
+Link: [https://atcoder.jp/contests/past202203-open/tasks/past202203_g](https://atcoder.jp/contests/past202203-open/tasks/past202203_g)
+### 题目描述
+
+方程 $a x^5 + b x + c = 0$ 满足以下条件：
+
+- 在 $1 < x < 2$ 的范围内恰好有一个解。
+
+请计算满足 $1 < x < 2$ 的方程的解。
+
+### 输入格式
+
+输入以如下格式从标准输入读入：
+
+> $a$ $b$ $c$
+
+### 输出格式
+
+请输出答案。 
+
+如果你的输出与标准答案的绝对误差或相对误差不超过 $10^{-9}$，则判定为正确。
+
+### 输入输出样例 #1
+
+#### 输入 #1
+
+```
+32 2 -246
+```
+
+#### 输出 #1
+
+```
+1.500000000000000000
+```
+
+### 输入输出样例 #2
+
+#### 输入 #2
+
+```
+12 3 -45
+```
+
+#### 输出 #2
+
+```
+1.279562760087743278
+```
+
+### 说明/提示
+
+#### 限制条件
+
+- $1 \leq a \leq 10^9$
+- $1 \leq b \leq 10^9$
+- $-10^9 \leq c \leq 10^9$
+- 输入均为整数
+- 给定的方程在 $1 < x < 2$ 的范围内恰好有一个解
+
+### 样例解释 1
+
+当 $x = 1.5$ 时，$a x^5 + b x + c = 32 \times (1.5)^5 + 2 \times 1.5 - 246 = 0$ 成立。
+
+由 ChatGPT 4.1 翻译
+
+---
+
+## Solution
+
+### 1. 题意
+求解方程 $ax^5+bx+c=0$ 在区间 $[1,2]$ 范围内的解。
+
+### 2. 解法
+设函数 $f(x)=ax^5+bx+c$，容易知道这里的 $f(x)$ 是一个可导函数，导函数 $f'(x)=5ax^4+b$。由此我们可以利用牛顿法来求解。
+
+使用牛顿法求解形如 $f(x)=0$ 的方程，需要函数 $f(x)$ 是一个可导函数。牛顿法的递推公式是 $x_{t+1}=x_t-\dfrac {f(x_t)}{f'(x_t)}$。根据这个公式即可将本题转化为一个递推问题，当相邻两项的差值的绝对值小于指定的精度时即可结束递推输出答案。
+
+绝大多数情况下，牛顿法会比二分法收敛更快，并且适用于不具有单调性的场合（参考 [AT_abc026_d](https://www.luogu.com.cn/problem/AT_abc026_d))。
+
+对于本题而言，由于给定的区间是 $[1,2]$，因此初始值 $x_0$ 可以设置为 $1.5$。
+
+### 3. 代码
+```cpp
+#include<iostream>
+#include<cmath>
+long double a, b, c, result[10010] = { 1.5l }, eps = 1e-12l;
+//The function f(x)=ax^5+bx+c
+long double f(long double x)
+{
+	return a * powl(x, 5) + b * x + c;
+}
+//The derivate function f'(x)=5ax^4+b
+long double d1f(long double x)
+{
+	return 5 * a * powl(x, 4) + b;
+}
+int main()
+{
+	scanf("%Lf%Lf%Lf", &a, &b, &c);
+	int i = 1;
+	for (i = 1; i <= 10009; i += 1)
+	{
+		//Use Newton's method to solve the equation
+		result[i] = result[i - 1] - f(result[i - 1]) / d1f(result[i - 1]);
+		if (fabsl(result[i] - result[i - 1]) <= eps) break;
+	}
+	printf("%.15Lf\n", result[i]);
+	return 0;
+}
+```

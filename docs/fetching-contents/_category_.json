@@ -1,0 +1,8 @@
+{
+  "label": "爬虫抓取资料",
+  "position": 5,
+  "link": {
+    "type": "generated-index",
+    "description": "本专栏主要包含一些使用各种编程语言的编写的爬虫程序代码。如无特别说明，内容采用 CC-BY 4.0，代码基于 MIT 协议。"
+  }
+}
