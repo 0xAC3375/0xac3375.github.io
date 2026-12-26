@@ -60,13 +60,13 @@ const config: Config = {
         docs: {
           routeBasePath: 'docs',
           sidebarPath: './sidebars.ts',
-          
+          remarkPlugins: [
+            remarkMath,
+            [remarkReadingTime, {includeCode: true, includeMath: true}],
+          ],
+          rehypePlugins: [rehypeKatex],
           showLastUpdateTime: true,
           showLastUpdateAuthor: true,
-          
-          remarkPlugins: [remarkMath, remarkReadingTime],
-          
-          rehypePlugins: [rehypeKatex],
         },
         blog: {
           routeBasePath: 'blog', 
@@ -75,7 +75,7 @@ const config: Config = {
             type: ['rss', 'atom'],
             xslt: true,
           },
-          remarkPlugins: [remarkMath, remarkReadingTime],
+          remarkPlugins: [remarkMath, [remarkReadingTime, {includeCode: true, includeMath: true}]],
           rehypePlugins: [rehypeKatex],
           onInlineTags: 'warn',
           onInlineAuthors: 'warn',
