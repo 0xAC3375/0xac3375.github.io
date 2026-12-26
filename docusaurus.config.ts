@@ -105,11 +105,11 @@ const config: Config = {
           type: 'docSidebar',
           sidebarId: 'tutorialSidebar',
           position: 'left',
-          label: 'Articles',
+          label: '文章',
         },
         {
           to: '/blog', 
-          label: 'Blog', 
+          label: '动态', 
           position: 'left'
         },
         {
