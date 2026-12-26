@@ -102,7 +102,7 @@ export default function ContentWrapper(props: Props) {
               <IconCalendar />
               更新于{' '}
               <span style={numStyle}>
-                {new Date().toLocaleDateString('zh-CN', {
+                {new Date(lastUpdatedAt).toLocaleDateString('zh-CN', {
                   year: 'numeric',
                   month: '2-digit',
                   day: '2-digit',
