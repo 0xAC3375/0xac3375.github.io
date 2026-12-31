@@ -70,6 +70,9 @@ tags: [Csharp, 编译原理, 信息可视化, 用户界面, ui]
 
 为了判断是否是关键字，我们考虑先将所有的关键字、特殊符号和运算符全部存放在字典容器中，供分析器在分析过程中根据当前扫描到的内容查阅。如果当前扫描的内容包含在字典中，证明这个符号是一个关键字或运算符，否则一律视为用户标识符。
 
+<details>
+  <summary> 字典容器 </summary>
+  <div>
 ```csharp
 //基础数据类型
 static readonly Dictionary<string, int> basic_type = new Dictionary<string, int> {
@@ -100,6 +103,8 @@ static readonly Dictionary<string, int> object_oriented = new Dictionary<string,
     {"class", 401}, {"struct", 402}, {"union", 403}, {"enum", 404}, {"typedef", 405},... };
 
 ```
+  </div>
+</details>
 
 由于上面的这些类型每一个都有其唯一的类别标号，因此将这几个字典合并起来就是总体的表格。根据需要，由于需要检定每一个扫描到的符号的类别，因此这里我们可以定义一个符号类 `class Token`，包含这个标识符的类别、长度、属性等信息。每当提取到一个完整的符号，就以此构造一个 `Token` 对象，存入列表即可。
 
@@ -149,7 +154,9 @@ C 语言（以及其他高级程序语言的）运算符一般由 1~3 个符号�
 
 C# 环境为 .NET 7.0
 
-#### Form1.Designer.cs
+<details>
+  <summary> Form1.Designer.cs </summary>
+  <div>
 
 ```csharp
 namespace Task1_LexicalAnalyzer
@@ -349,8 +356,12 @@ namespace Task1_LexicalAnalyzer
 }
 ```
 
-#### Form1.cs
+  </div>
+</details>
 
+<details>
+  <summary> Form1.cs </summary>
+  <div>
 ```csharp
 using System.Globalization;
 
@@ -870,8 +881,12 @@ namespace Task1_LexicalAnalyzer
     }
 }
 ```
+</div>
+</details>
 
-#### Program.cs
+<details>
+  <summary> Program.cs </summary>
+  <div>
 
 ```csharp
 namespace Task1_LexicalAnalyzer
@@ -892,6 +907,9 @@ namespace Task1_LexicalAnalyzer
     }
 }
 ```
+
+</div>
+</details>
 
 ### 6. 程序运行结果
 

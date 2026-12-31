@@ -44,7 +44,7 @@ const remarkReadingTime: Plugin<[ReadingTimeOptions?], Root> =
   (options = {}) =>
   (tree, file) => {
     const {
-      includeCode = true,
+      includeCode = false,
       includeMath = true,
       cjkPerMinute = 300,
       wordsPerMinute = 200,

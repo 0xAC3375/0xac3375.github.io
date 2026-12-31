@@ -1,0 +1,126 @@
+---
+title: 一些非常邪门的混搭题目
+author: [0xac3375]
+tags: [数学, 概率论, 408]
+---
+
+### T1
+
+设 $G = \{V,E\}$ 是一个带权有向图，$V = \{a,b,c,d,e,f\}$，$E = \{a\to b,b\to c,a\to c,c\to d,d\to e,d\to f,e\to f\}$。
+
+$w_{\cdot \cdot}$ 表示连接某两个节点的边的权值。现在已知
+
+- $w_{ab} = w_{bc} = w_{de} = w_{ef} = X \sim U(0,2)$
+- $w_{ac} = w_{df} = Y \sim U(0,3)$
+- $w_{cd} = Z \sim U(0,1)$
+
+1. 给出此图一个可能的拓扑序列；
+2. 给出所有可能成为其 **关键路径** 的从 $a$ 到 $f$ 的路径；
+3. 若 $X,Y,Z$ 相互独立，请求出关键路径总权的数学期望，并给出此值使用 32 位浮点数表示时的寄存器内容。
+
+<details>
+  <summary>✏️ 答案</summary>
+  <div>
+    1. $a \to b \to c \to d \to e \to f$
+    2. $a \to b \to c \to d \to e \to f$，$a \to c \to d \to f$
+    3. $\dfrac{21}{4}$，`40A80000H`
+  </div>
+</details>
+
+---
+
+### T2
+
+设 $\dfrac{x^2}{A^2} + \dfrac{y^2}{B^2} = 1$ 是**形状可变的椭圆**，$A,B$ 均为服从 $[1,2]$ 的均匀分布的随机变量，且相互独立。
+1. 若此椭圆的面积为 $S$，请求出 $S$ 的累积分布函数 $F_S(s)$ 以及 $S$ 的数学期望；
+2. 请求出此椭圆离心率 $E$ 的累积分布函数 $F_E(e)$ 及其数学期望；
+3. 请求出 $\text{Cov}(S,E)$。
+
+::::tip[提示]
+
+作为准备考研的学生，你可能已经忘了离心率的定义了。
+
+或许你应该找一个高中生当作自己的解题搭子。
+
+::::
+
+<details>
+  <summary>✏️ 答案</summary>
+  <div>
+    1. $F_S(s)=
+\begin{cases}
+0,&s<\pi \\[6pt]
+\dfrac{s}{\pi}\ln\left(\dfrac{s}{\pi}\right)-\dfrac{s}{\pi}+1,
+&\pi\le s\le 2\pi \\[6pt]
+\dfrac{s}{\pi}-3+\dfrac{s}{\pi}\ln\left(\dfrac{4\pi}{s} \right),
+&2\pi<s\le 4\pi \\[6pt]
+1,&s>4\pi
+\end{cases}$，$E(S) = \dfrac{9}{4}\pi$
+    2. $F_E(e)=
+\begin{cases}
+0,&e<0,\\[6pt]
+5-4\sqrt{1-e^2}-\dfrac1{\sqrt{1-e^2}},
+&0\le e\le \dfrac{\sqrt3}{2},\\[6pt]
+1,&e>\dfrac{\sqrt3}{2},
+\end{cases}$，$E(E) = \pi - \dfrac{3}{2}\sqrt{3}$
+    3. $\dfrac{\pi}{8}\left(2\ln(2+\sqrt3)+31\sqrt3-18\pi\right)\approx -0.0869$
+  </div>
+</details>
+
+---
+
+### T3
+
+池子里有蒸馏水 100 毫升，左边的滴定管会往里面滴入 4 mol/L 的 NaOH 溶液，右边的滴定管会往里面加入 4 mol/L 的 HCl 溶液，池子自带的排水口以 1 毫升为单位放出液体，滴定管以 1 毫升为单位加入液体。
+
+要求是任何时刻...
+
+- 溶液显酸性时 氢离子浓度不得高于 2 mol/L；
+
+- 溶液显碱性时 氢氧根离子浓度不得高于 2 mol/L。
+
+- 只有当水池里的液体**恰为中性**时才允许打开排水口。
+
+试设计合适的 P/V 机制协调两个滴定管以及排水口的开闭。
+
+::::tip[提示]
+
+翻翻化学书温故一下高中的酸碱反应。
+
+::::
+
+---
+
+### T4
+
+已知正方形 $ABDC$ 的边长为 1，$E,F,G,H$ 为线段 $AB,AC,CD,DB$ 上的**动点**且满足 $|AE|=|CF|=|DG|=|BH|=X\sim U(0,1)$。
+
+设线段 $ED$ 与 $BF,CH$ 分别交于 $L,K$，线段 $AG$ 与 $BF, CH$ 分别交于 $I,J$，设四边形 $IJKL$ 的面积为 $S$，旁边的直角梯形 $AILE$ 面积为 $T$。
+
+1. 请求出随机变量 $T$ 的取值范围。
+
+2. 请求出 $S$ 的累积分布函数 $F_S(s)$ 及其数学期望。
+
+3. 若 $T$ 的累积分布函数记为 $F_T(t)$，请求出 $F_T\left( \dfrac{3}{20} \right)$ 的值。
+
+![](./T4.png)
+
+::::tip[提示]
+
+相信我，第一题的答案 *铁定* 不是 $\dfrac{3}{20}$（第三问答案自然也不会是 1 了），那些遇事不决蒙中点的人，尽早洗洗睡吧。
+
+::::
+
+<details>
+  <summary>✏️ 答案</summary>
+  <div>
+    1. $\left(0, \dfrac{\sqrt{5} - 1}{4} \cdot \sqrt{\sqrt{5} - 2} \right]$
+    2. $F_S(s)=
+\begin{cases}
+0, & s<0,\\[4pt]
+\dfrac{\sqrt{s(2-s)}-s}{1-s}, & 0\le s<1,\\[6pt]
+1, & s\ge 1.
+\end{cases}$，$E(S) = 1 - \ln 2$
+    3. $\dfrac{2\sqrt{19} + 1}{10}$
+  </div>
+</details>

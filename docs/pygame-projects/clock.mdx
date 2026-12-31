@@ -1,0 +1,155 @@
+---
+title: Pygame 模拟系统时钟
+authors: ["0xac3375"]
+tags: [pygame, python] 
+---
+
+每一个初次使用 Pygame 的人或许都写过这样的项目——用 pygame 模拟 Linux 操作系统的 Xclock 的时钟界面。
+
+## 需求
+
+设计一个模拟的时钟，要求带有时针、分针、秒针，并且根据**系统时间**实时更新。
+
+## 代码
+
+::::caution[提示]
+
+下列代码仅在 Windows 平台下编译成功运行，尚未在 macOS / Linux 操作系统中测试。
+
+代码使用的 SF Mono 字体系苹果系统的等宽字体。
+
+::::
+
+<details>
+  <summary>完整代码</summary>
+  <div>
+
+```python
+import pygame
+import math
+import datetime
+import ctypes
+import winreg
+import sys
+import os
+
+def resource_path(relative_path):
+    try:
+        base_path = sys._MEIPASS
+    except Exception:
+        base_path = os.path.abspath(".")
+    return os.path.join(base_path, relative_path)
+
+def load_icon(icon = "./logo.ico"):
+    try:
+        icon_path = resource_path(icon)
+        return pygame.image.load(icon_path)
+    except:
+        return None
+
+def load_font(font = "./SFMono.otf", size = 20):
+    try:
+        font_path = resource_path(font)
+        return pygame.font.Font(font_path, size)
+    except:
+        return None
+
+try:
+    # Windows 10 Build 1607 及以上、Win11 全支持
+    ctypes.windll.shcore.SetProcessDpiAwareness(2)  # PROCESS_PER_MONITOR_DPI_AWARE v2
+except:
+    ctypes.windll.user32.SetProcessDPIAware()       # 老版本备用
+
+# 只有 Windows 10 1903+ / Windows 11 支持
+DWMWA_USE_IMMERSIVE_DARK_MODE = 20
+ 
+pygame.init()
+ 
+# 设置窗口尺寸
+width, height = 600, 512
+size = (width, height)
+screen = pygame.display.set_mode(size)
+ 
+# 设置标题
+pygame.display.set_caption("Xclock v1.0")
+pygame.display.set_icon(load_icon())
+
+# 调取系统时间
+clock = pygame.time.Clock()
+ 
+# 字体和字体大小
+font = load_font('./SFMono.otf', 40)
+ 
+# 设定时钟的中心点坐标
+center_x = width / 2
+center_y = height / 2
+ 
+# 设定时钟的半径
+radius = 240
+ 
+while (True):
+    # 处理退出事件
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            pygame.quit()
+            sys.exit()
+ 
+    # 获取当前时间
+    now = datetime.datetime.now()
+ 
+    # 获取当前时分秒
+    second = now.second
+    minute = now.minute
+    hour = now.hour
+ 
+    # 将时刻转换为角度
+    second_angle = math.radians(second * 6 - 90)
+    minute_angle = math.radians(minute * 6 - 90)
+    hour_angle = math.radians(hour * 30 + minute * 0.5 - 90)
+ 
+    # 清空屏幕
+    screen.fill((255, 255, 255))
+ 
+    # 绘制时钟刻度
+    for i in range(60):
+        pygame.draw.circle(screen, (0, 0, 0), (
+            int(center_x + math.cos(math.radians(i * 6 - 90)) * (radius - 20)),
+            int(center_y + math.sin(math.radians(i * 6 - 90)) * (radius - 20))), 10 if (i % 5 == 0) else 5, 0)
+        '''
+        pygame.draw.line(screen, (0, 0, 0), 
+            (int(center_x + math.cos(math.radians(i * 6 - 90)) * (radius - 20)), 
+             int(center_y + math.sin(math.radians(i * 6 - 90)) * (radius - 20))), 
+            (int(center_x + math.cos(math.radians(i * 6 - 90)) * (radius - (40 if (i % 5 == 0) else 30))), 
+             int(center_y + math.sin(math.radians(i * 6 - 90)) * (radius - (40 if (i % 5 == 0) else 30))))) 
+             '''
+ 
+    # 绘制时针、分针和秒针
+    pygame.draw.line(screen, (120, 120, 120), (center_x, center_y),
+                    (center_x + math.cos(hour_angle) * (radius - 120), center_y + math.sin(hour_angle) * (radius - 120)), 4)
+    pygame.draw.line(screen, (120, 120, 120), (center_x, center_y),
+                    (center_x + math.cos(minute_angle) * (radius - 70), center_y + math.sin(minute_angle) * (radius - 70)), 3)
+    pygame.draw.line(screen, (255, 0, 0), (center_x, center_y),
+                    (center_x + math.cos(second_angle) * (radius - 40), center_y + math.sin(second_angle) * (radius - 40)), 2)
+ 
+    # 绘制中心圆点
+    pygame.draw.circle(screen, (0, 0, 0), (center_x, center_y), 15, 0)
+ 
+    # 绘制当前时间
+    time_text = font.render(now.strftime("%H:%M:%S"), True, (0, 0, 0))
+    date_text = font.render(datetime.datetime.now().strftime("%Y-%m-%d"), True, (0, 0, 0))
+    screen.blit(time_text, (center_x - time_text.get_width() / 2, center_y - time_text.get_height() / 2 + 140))
+    screen.blit(date_text, (center_x - date_text.get_width() / 2, center_y - date_text.get_height() / 2 + 90))
+ 
+    # 更新屏幕
+    pygame.display.update()
+ 
+    # 控制帧率
+    clock.tick(60)
+```
+
+  </div>
+</details>
+
+## 运行结果
+
+![](./xclock.png)

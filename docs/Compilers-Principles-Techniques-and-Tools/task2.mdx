@@ -66,6 +66,10 @@ LL(1)分析表的存储需要采用合适的数据结构，这里我们使用形
 
 为便于编写代码，上面的 $E'$ 和$T'$ 在代码中会使用 `e` 和 `t` 表示。
 
+<details>
+  <summary> LL(1) 分析表 </summary>
+  <div>
+
 ```csharp
 public static readonly Dictionary<Tuple<char, char>, Tuple<char, string>>? LL1Table = new() {
 	// 所有推导出i的符号以及对应的产生式
@@ -98,6 +102,8 @@ public static readonly Dictionary<Tuple<char, char>, Tuple<char, string>>? LL1Ta
 };
 
 ```
+  </div>
+</details>
 
 表达式求值的常用方法是将其转化为逆波兰式求解。但是由于表达式中包含数值字面量，因此需要采用和专题 1 类似的方法进行扫描和分析，提取出所有的操作数和操作符。
 
@@ -117,12 +123,16 @@ string decimal_format = Regex.Replace(
 	@"\d+(\.\d+)*", "$&m");
 
 ```
-### 4. 程序运行结果
+
+### 4. 代码
+
 本程序拥有和专题 1 类似的图形界面，采用 Windows Forms 构建。
-### 5. 代码
 
 使用的 IDE 和运行环境与专题 1 相同（Visual Studio 2022 + C# .NET 7.0）。
-#### Form1.cs
+
+<details>
+  <summary> Form1.cs </summary>
+  <div>
 
 ```csharp
 using System.Text.RegularExpressions;
@@ -422,7 +432,12 @@ namespace Task2_LL1Parser
 }
 ```
 
-#### Form1.Designer.cs
+</div>
+</details>
+
+<details> 
+  <summary> Form1.Designer.cs </summary>
+  <div>
 
 ```csharp
 namespace Task2_LL1Parser
@@ -672,7 +687,12 @@ namespace Task2_LL1Parser
 }
 ```
 
-#### Program.cs
+</div>
+</details>
+
+<details>
+  <summary> Program.cs </summary>
+  <div>
 
 ```csharp
 namespace Task2_LL1Parser
@@ -694,7 +714,10 @@ namespace Task2_LL1Parser
 }
 ```
 
-### 6. 程序运行结果
+</div>
+</details>
+
+### 5. 程序运行结果
 
 ![](./task2-1.png)
 

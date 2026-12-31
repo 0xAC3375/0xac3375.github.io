@@ -62,7 +62,7 @@ const config: Config = {
           sidebarPath: './sidebars.ts',
           remarkPlugins: [
             remarkMath,
-            [remarkReadingTime, {includeCode: true, includeMath: true}],
+            [remarkReadingTime, {includeCode: false, includeMath: true}],
           ],
           rehypePlugins: [rehypeKatex],
           showLastUpdateTime: true,
@@ -75,7 +75,7 @@ const config: Config = {
             type: ['rss', 'atom'],
             xslt: true,
           },
-          remarkPlugins: [remarkMath, [remarkReadingTime, {includeCode: true, includeMath: true}]],
+          remarkPlugins: [remarkMath, [remarkReadingTime, {includeCode: false, includeMath: true}]],
           rehypePlugins: [rehypeKatex],
           onInlineTags: 'warn',
           onInlineAuthors: 'warn',
@@ -105,11 +105,11 @@ const config: Config = {
           type: 'docSidebar',
           sidebarId: 'tutorialSidebar',
           position: 'left',
-          label: 'Articles',
+          label: '文章',
         },
         {
           to: '/blog', 
-          label: 'Blog', 
+          label: '动态', 
           position: 'left'
         },
         {

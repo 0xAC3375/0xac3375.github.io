@@ -5,25 +5,34 @@ tags: [Csharp, 编译原理]
 ---
 
 ## 编译器后端及小型实验语言编译器实现
+
 ### 1. 理论传授
+
 编译器后端的设计，编译器的设计，理解编译程序的整体概念，目标代码生成的基本概念和实现方法。
 
 ### 2. 目标任务
+
 - 在专题6编译器前端实现的基础上，将所生成的中间代码翻译成某种目标机的汇编代码，实现编译器后端实现的任务；
 - 进一步实现程序的输入是源程序，输出是汇编语言目标代码小型实验语言编译器的任务，目标指令集不限于X86；
 - 特别地，生成目标代码的方法可手工编程实现，也可以查找生成工具完成。
+
 ### 3. 设计要求
+
 - 编译器后端的输入为中间代码序列，输出为汇编代码序列；
 - 小型实验语言编译器的输入是字符串形式的源程序，输出是汇编语言目标程序；
 - 设计两个测试用例（尽可能完备），并给出程序执行结果。
+
 ### 4. 任务分析 
+
 可通过资料查找的方式，研究和了解编译器后端的手工编程实现方式及借助生成工具的实现方式，拓展学习目前各大公司程序设计语言编译程序的实现方式，深入理解编译原理和编译程序总体结构，提高驾驭程序设计语言的能力，提高复杂问题求解能力，提高工程实践能力。
 
 ---
 ## 分析、设计与实现
 
 ### 1.	实验要求
+
 现在有描述四则运算的文法
+
 $$ 
 \begin{align}
 G[S]: \\
@@ -41,13 +50,21 @@ $$
 -	（附加）尝试求出表达式的值。
 
 ### 2.	分析
+
 #### 2.1 算符优先级
+
 对于上面这个四则运算的文法，若要转化为四元式和逆波兰式，首先要考虑的是运算符优先级问题。
 
 在这些常见的算符中，赋值运算符的优先级是最低的，其次是左右括号，然后是被称为一级运算的加减，此后是被称为二级运算的乘除和三级运算幂运算。
 
-#### 2.2	表达式解析
+#### 2.2 表达式解析
+
 当用户输入一个算术表达式时，表达式中操作数和操作符之间可能会不包含或者包含任意数量的空格，因此需要采用专题1的思路对齐进行解析，这个解析过程仍然是逐字符读取，读取到完整的一个部分时，将其加入列表。
+
+<details> 
+  <summary> 代码实现 </summary> 
+  <div>
+
 ```csharp
 // extract (a.k.a. parse) items from expression
 public static List<string> ExtractItem(string expression)
@@ -76,8 +93,7 @@ public static List<string> ExtractItem(string expression)
         }
         else if (char.IsLetter(expression[current_pos]))
         {
-            while (char.IsLetter(expression[current_pos]) 
-|| char.IsDigit(expression[current_pos]) || expression[current_pos] == '_')
+            while (char.IsLetter(expression[current_pos]) || char.IsDigit(expression[current_pos]) || expression[current_pos] == '_')
             {
                 current += expression[current_pos];
                 current_pos++;
@@ -86,6 +102,8 @@ public static List<string> ExtractItem(string expression)
         }
     }
 ```
+</div>
+</details>
 
 #### 2.3 后缀表达式
 中缀表达式转化为后缀表达式的核心步骤如下：
@@ -109,6 +127,10 @@ public static List<string> ExtractItem(string expression)
 按照上面的思路，即可编写生成后缀表达式的代码，根据后缀表达式的运算步骤，也就可以相应地构造存储中间结果的四元组，每个四元组由 `(运算符，操作数，操作数，临时结果)` 组成，与 ARM64 架构的汇编指令类似（在 ARM 汇编下，四则运算指令以及 `mov` 指令的临时结果位于四元组的第二个位置，而非第四个位置）。
 
 构造四元式的过程从先前已经构造的后缀表达式开始。
+
+<details>
+<summary> 代码实现 </summary>
+<div>
 
 ```csharp
 // Convert infix expression to a sequence of Tuple<operator, arg1, arg2, temp>
@@ -143,6 +165,9 @@ public static List<Tuple<string, string, string, string>> ToTuple(List<string> p
 }
 ```
 
+</div>
+</details>
+
 #### 2.4 汇编语言约定
 相较于x86-64的汇编，ARM汇编从语法结构上与四元式更接近。因此我们生成ARM汇编语言。在这里，我们对文法和汇编指令做出以下约定：
 1. 文法中所有的i一律视为占用8字节的双精度浮点数，对于ARM汇编，统一使用d寄存器存储；对于浮点运算，使用 `fmov/fadd/fsub/fdiv/fmul` 之类执行移入和四则运算操作。对于附加的幂运算符，按照C语言的链接机制，需要调用 `pow` 函数，对应的汇编指令是现将底数和指数分别移入 `d0` 和 `d1`，然后执行 `bl pow`（branch with link，调用子程序）从而将幂运算的运算结果放入 `d0`。
@@ -153,10 +178,15 @@ public static List<Tuple<string, string, string, string>> ToTuple(List<string> p
 
 按照上述第 2 条的表述，如果出现多个这样的赋值语句，则第一个赋值语句左侧的变量内存地址是 `sp + 8`，第二个出现的变量放置在内存的 `sp +16` 位置，以此类推。由于表达式中除了会出现数值字面常量以外还有变量名出现，而专题 2 中使用的 Flee 可以在`ExpressionContext`（表达式上下文）使用类似于 `Dictionary<string, object>` 的结构存储若干个变量名以及对应的值，因此在本实验中，这个模块重新派上用场。
 
-#### 2.5 代码实现
+#### 2.5 产生汇编代码
+
 按照ARM架构的汇编语法，将ARM语法与上述的四元式语法进行对应，即可将四元式转化为相应的汇编语法。
 
 需要注意的是，当一个变量被使用时，需要先将值移入寄存器，运算完毕后重新写入内存。
+
+<details>
+  <summary> 代码实现 </summary>
+  <div>
 
 ```csharp
 // 定义一个结构体来表示四元式中的元素（操作符、操作数等），这里简单用元组表示
@@ -265,7 +295,20 @@ $"  ldr d1, [{stackPointer}, #{variableAddresses[arg2]}] // The memory address o
 }
 ```
 
+</div>
+</details>
+
 ### 3. 完整代码实现
+
+::::warning[提示]
+
+注意：本实验的程序尚未配置图形界面，请见谅。
+
+::::
+
+<details>
+  <summary> 完整代码 </summary>
+  <div>
 
 ```csharp
 using System;
@@ -728,6 +771,9 @@ namespace Task6
     }
 }
 ```
+
+</div>
+</details>
 
 ### 4. 程序运行结果
 

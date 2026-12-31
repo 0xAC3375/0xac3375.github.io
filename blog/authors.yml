@@ -1,5 +1,11 @@
 "0xac3375":
+  name: "0xac3375"
+  title: Student
   image_url: https://github.com/0xAC3375.png
-  page: true
+  email: Jake3375@126.com
+  page: false 
   socials:
     github: "0xac3375"
+    csdn: https://blog.csdn.net/weixin_52027970?type=ask
+    kaggle: https://www.kaggle.com/jake3375
+    
